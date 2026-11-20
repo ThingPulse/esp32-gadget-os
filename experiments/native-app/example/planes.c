@@ -8,7 +8,7 @@ typedef struct {char id[17],callsign[25],registration[25],type[25],description[8
 typedef struct {double lat,lon,alt;} Point;
 typedef PlanesAirport Airport;
 static Plane planes[20],fresh[20];static unsigned count,selected,fresh_count,generation,request_generation,provider,request_provider;
-typedef struct {char id[17];Point points[20];unsigned count;} AircraftTrail;
+typedef struct {char id[17];Point points[20];unsigned count;uint32_t seen_at;} AircraftTrail;
 static AircraftTrail trails[20];
 static Point trail[20];static unsigned trail_count;
 typedef struct {char call[25],route[80],origin[97],destination[97];uint32_t expires;Airport airports[2];unsigned airport_count;} Route;
@@ -45,11 +45,17 @@ static void selected_route(void){route[0]=origin[0]=destination[0]=0;if(selected
 static void selected_trail(void){trail_count=0;for(unsigned i=0;i<20;++i)if(eq(trails[i].id,selected_id)){trail_count=trails[i].count;for(unsigned j=0;j<trail_count;++j)trail[j]=trails[i].points[j];return;}}
 static void record_trails(void){
  if(trail_latitude!=latitude||trail_longitude!=longitude){zero(trails,sizeof trails);trail_latitude=latitude;trail_longitude=longitude;}
+ uint32_t now=svc->monotonic_ms();
  int present[20];zero(present,sizeof present);
  for(unsigned i=0;i<count;++i)for(unsigned j=0;j<20;++j)if(eq(planes[i].id,trails[j].id))present[j]=1;
+ /* A successful snapshot is the continuity boundary. Never connect a returning
+  * aircraft to a track from before it left the displayed set (range/top-20).
+  * Also break after six missed 15-second polls, including network outages.
+  * Unsigned subtraction keeps the timeout correct across clock rollover. */
+ for(unsigned j=0;j<20;++j)if(!present[j]||(uint32_t)(now-trails[j].seen_at)>90000)zero(&trails[j],sizeof trails[j]);
  for(unsigned i=0;i<count;++i){Plane*p=&planes[i];unsigned slot=20;for(unsigned j=0;j<20;++j)if(eq(p->id,trails[j].id)){slot=j;break;}
   if(slot==20){for(unsigned j=0;j<20;++j)if(!trails[j].id[0]){slot=j;break;}if(slot==20)for(unsigned j=0;j<20;++j)if(!present[j]){slot=j;break;}if(slot==20)continue;zero(&trails[slot],sizeof trails[slot]);cp(trails[slot].id,p->id,sizeof trails[slot].id);present[slot]=1;}
-  AircraftTrail*t=&trails[slot];if(t->count&&t->points[t->count-1].lat==p->lat&&t->points[t->count-1].lon==p->lon){t->points[t->count-1].alt=p->alt;continue;}
+  AircraftTrail*t=&trails[slot];t->seen_at=now;if(t->count&&t->points[t->count-1].lat==p->lat&&t->points[t->count-1].lon==p->lon){t->points[t->count-1].alt=p->alt;continue;}
   if(t->count==20){for(unsigned j=1;j<20;++j)t->points[j-1]=t->points[j];--t->count;}t->points[t->count++]=(Point){p->lat,p->lon,p->alt};
  }selected_trail();
 }

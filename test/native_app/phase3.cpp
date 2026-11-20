@@ -123,6 +123,41 @@ int main(int argc,char**argv){assert(argc==2);setenv("GADGET_OS_SETUP_EPHEMERAL_
  auto route_expiry=planes::routes[0].expires;assert(route_expiry==ticks+21600000);planes::select_plane(nullptr);assert(planes::route[0]==0);planes::select_plane((void*)1);assert(std::string(planes::route)=="AAA -> BBB");
  planes::details(nullptr);std::string empty=R"({"ac":[]})";assert(planes::decode(empty.c_str(),empty.size()));planes::render();assert(find_label(lv_screen_active(),"Aircraft no longer in view"));
  close_app();
+ // Trail regression: absence is not a path through unobserved positions.
+ launch("planes-trail-regression",planes::planes_entry,planes::tick);
+ auto track_sample=[](std::initializer_list<const char*> ids,double shift=0){
+  JsonDocument d;auto a=d["ac"].to<JsonArray>();unsigned i=0;
+  for(auto id:ids){auto p=a.add<JsonObject>();p["hex"]=id;p["lat"]=47.38+shift+i++*.001;p["lon"]=8.55;p["alt_baro"]=5000;}
+  std::string raw;serializeJson(d,raw);assert(planes::decode(raw.c_str(),raw.size()));
+ };
+ track_sample({"aaaaaa","bbbbbb"});ticks+=15000;track_sample({"aaaaaa","bbbbbb"},.001);
+ assert(planes::trail_count==2);
+ ticks+=15000;track_sample({"bbbbbb"},.003);assert(planes::trail_count==3);
+ ticks+=15000;track_sample({"aaaaaa","bbbbbb"},.004);
+ planes::select_plane(nullptr);assert(std::string(planes::selected_id)=="aaaaaa"&&planes::trail_count==1);
+ planes::select_plane((void*)1);assert(planes::trail_count==4);
+ // Empty successful response and out-of-range coordinates must both break continuity.
+ track_sample({});assert(planes::trail_count==0);track_sample({"aaaaaa"});assert(planes::trail_count==1);
+ track_sample({"aaaaaa"},1);assert(planes::count==0);track_sample({"aaaaaa"});assert(planes::trail_count==1);
+ // A failed decode is not evidence that the aircraft disappeared.
+ assert(!planes::decode("{}",2));ticks+=15000;track_sample({"aaaaaa"},.001);assert(planes::trail_count==2);
+ ticks+=90001;track_sample({"aaaaaa"},.002);assert(planes::trail_count==1);
+ // Stationary updates refresh continuity without filling the trail; rollover is safe.
+ ticks=UINT32_MAX-10000;track_sample({"aaaaaa"});assert(planes::trail_count==1);
+ ticks+=15000;track_sample({"aaaaaa"},.001);assert(planes::trail_count==2);
+ for(unsigned i=0;i<8;++i){ticks+=15000;track_sample({"aaaaaa"},.001);assert(planes::trail_count==2);}
+ ticks+=15000;track_sample({"aaaaaa"},.002);assert(planes::trail_count==3);
+ // Fill all slots, reorder survivors and replace one: no cross-aircraft history.
+ auto full_tracks=[](bool replace,double shift){JsonDocument d;auto a=d["ac"].to<JsonArray>();
+  for(int i=19;i>=0;--i){auto p=a.add<JsonObject>();p["hex"]=std::string("plane-")+std::to_string(replace&&i==0?20:i);p["lat"]=47.38+i*.001+shift;p["lon"]=8.55;p["alt_baro"]=5000;}
+  std::string raw;serializeJson(d,raw);assert(planes::decode(raw.c_str(),raw.size()));};
+ full_tracks(false,0);ticks+=15000;full_tracks(false,.001);assert(planes::count==20);
+ ticks+=15000;full_tracks(true,.002);
+ for(unsigned i=0;i<20;++i){planes::select_plane((void*)(uintptr_t)i);assert(planes::trail_count==(std::string(planes::selected_id)=="plane-20"?1:3));}
+ // Bounded histories keep only this aircraft's most recent twenty positions.
+ for(unsigned i=0;i<25;++i){ticks+=15000;track_sample({"only-one"},i*.0001);}
+ assert(planes::trail_count==20&&planes::absval(planes::trail[0].lat-(47.38+5*.0001))<1e-5);
+ close_app();
  // Scope and persistence: same view reloads landmarks, changing center invalidates them.
  launch("planes-audit",planes::planes_entry,planes::tick); // default range differs from the 5 km snapshot
  assert(planes::airports.count==0);close_app();

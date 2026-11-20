@@ -34,7 +34,7 @@
     {
       "source": "planes",
       "id": "planes",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "description": "Nearby aircraft radar with tracking trails, route details and shared or custom location."
     },
     {
