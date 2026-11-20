@@ -37,6 +37,38 @@ If discovery fails, expand **Can’t find it automatically?** and enter the Gadg
 **Forget Gadget** removes the local pairing; revoke it on the Gadget too via
 **Pair computer → Forget computer** if the computer should no longer have access.
 
+## Media Remote
+
+In the Companion, enable **Media Remote**. Play music in desktop Spotify, Music, or a participating browser. The
+Companion follows the system's current player and sends artwork, track information,
+and playback state to your paired Gadget. Play/pause, next, and previous commands
+return to that player. No extension or Spotify developer credentials are needed.
+Install the updated Media Remote app on Gadget OS with SDK 1.12 and keep the Mac
+awake. Player support for artwork and individual controls varies.
+
+The packaged app includes the native helper. For development, first run
+`npm run media:build` (requires Git, CMake, and Xcode Command Line Tools). Native
+media uses private macOS APIs and may need an update after an OS change. The
+[diagnostics and implementation notes](docs/native-media-prototype.md) explain
+how to test your player. Media is optional and off by default.
+
+Enable **Lyrics and song information** to use the new Lyrics and About tabs.
+This optional setting sends song metadata to LRCLIB and Wikipedia; it requires
+no accounts or API keys. Lyrics are matched by title, artist, and duration, with
+synchronized lines highlighted when available. Unsynchronized lyrics currently
+show an excerpt. About shows a short song or artist introduction and a QR link
+to the Wikipedia article. Unidentified videos show an unavailable state.
+
+Playback timing now preserves milliseconds and advances between updates on the
+Gadget, with a 200 ms display refresh. This reduces rounding and polling lag;
+macOS/player reporting delay and network latency can still affect alignment.
+
+Artwork shows a loading spinner while the player supplies the cover and while
+it transfers to the Gadget. If no cover arrives, a music-note placeholder appears.
+The browser extension and its setup flow have been removed; browser playback
+still works through macOS Now Playing. Existing Media Remote enable/disable
+preferences are preserved and now use the native integration.
+
 ## Agent Usage setup
 
 **System Monitor does not require Codex.** Agent Usage is optional and off by default.

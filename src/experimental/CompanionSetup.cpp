@@ -35,7 +35,7 @@ void show(){
     button("Back",[](lv_event_t*){closing=true;});
 }
 }
-bool required(const std::string &id){return id=="agent-usage"||id=="system-monitor";}
+bool required(const std::string &id){return id=="agent-usage"||id=="system-monitor"||id=="media-remote";}
 void request(const char *app){if(!native_app::busy()&&native_launcher_is_active()){resume=app?app:"";requested=true;}}
 bool active(){return requested||visible;}
 void poll(){

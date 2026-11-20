@@ -1,0 +1,79 @@
+<div id="spotify-gadget-preview" class="viz-dotted-background">
+  <style>
+    #spotify-gadget-preview { display:grid; place-items:center; padding:20px 0; }
+    #spotify-gadget-preview .player { --surface:light-dark(#eef1f7,#181e2d); --chrome:light-dark(#e2e7ef,#0f1420); --text:light-dark(#152033,#ffffff); --secondary:light-dark(#526078,#b3c0d9); --control:light-dark(#dce3ee,#292e45); --green:light-dark(#087841,#65f9ce); width:320px; max-width:100%; height:480px; background:var(--surface); color:var(--text); font:14px/1.3 system-ui,sans-serif; position:relative; overflow:hidden; box-sizing:border-box; }
+    #spotify-gadget-preview * { box-sizing:border-box; }
+    #spotify-gadget-preview [hidden] { display:none !important; }
+    #spotify-gadget-preview button { font:inherit; color:inherit; border:0; }
+    #spotify-gadget-preview .top { height:44px; background:var(--chrome); display:flex; align-items:center; justify-content:space-between; padding:0 14px; }
+    #spotify-gadget-preview .top span { display:flex; align-items:center; gap:8px; }
+    #spotify-gadget-preview .top .brand { letter-spacing:.3px; }
+    #spotify-gadget-preview .content { padding:0 20px; }
+    #spotify-gadget-preview .device { width:100%; height:38px; background:transparent; display:flex; align-items:center; justify-content:center; gap:7px; color:var(--green); font-size:12px; }
+    #spotify-gadget-preview .cover { width:180px; height:180px; margin:auto; position:relative; overflow:hidden; color:#fff7dd; background:linear-gradient(155deg,#143b48,#437b79 55%,#e8a374); }
+    #spotify-gadget-preview .cover::before { content:""; width:82px; height:82px; border-radius:50%; background:#f8dba5; position:absolute; top:28px; right:26px; }
+    #spotify-gadget-preview .cover::after { content:""; width:270px; height:150px; background:#173c40; position:absolute; left:-42px; top:112px; transform:rotate(-18deg); border-radius:50%; box-shadow:26px -14px 0 #376c6b; }
+    #spotify-gadget-preview .cover span { position:absolute; z-index:1; left:13px; top:12px; font-size:10px; letter-spacing:3px; }
+    #spotify-gadget-preview .cover b { position:absolute; z-index:1; left:13px; bottom:14px; font-size:20px; font-weight:500; letter-spacing:1px; }
+    #spotify-gadget-preview .meta { margin-top:12px; text-align:center; }
+    #spotify-gadget-preview .song { font-size:22px; font-weight:500; line-height:28px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #spotify-gadget-preview .artist { color:var(--secondary); font-size:14px; line-height:22px; }
+    #spotify-gadget-preview .timeline { margin-top:12px; }
+    #spotify-gadget-preview .track { height:4px; background:var(--control); border-radius:3px; overflow:hidden; }
+    #spotify-gadget-preview .fill { height:100%; width:38%; background:var(--green); }
+    #spotify-gadget-preview .times { display:flex; justify-content:space-between; color:var(--secondary); font-size:11px; margin-top:5px; font-variant-numeric:tabular-nums; }
+    #spotify-gadget-preview .transport { height:68px; display:flex; align-items:center; justify-content:center; gap:23px; }
+    #spotify-gadget-preview .transport button { width:48px; height:48px; display:grid; place-items:center; border-radius:50%; background:var(--control); }
+    #spotify-gadget-preview .transport .primary { width:58px; height:58px; background:var(--green); color:light-dark(#ffffff,#10271f); }
+    #spotify-gadget-preview .transport svg { width:24px; height:24px; }
+    #spotify-gadget-preview .foot { display:flex; justify-content:space-between; align-items:center; height:44px; }
+    #spotify-gadget-preview .status { color:var(--secondary); font-size:11px; }
+    #spotify-gadget-preview .details { background:transparent; height:44px; display:flex; align-items:center; gap:6px; font-size:12px; }
+    #spotify-gadget-preview .sheet { position:absolute; inset:44px 0 0; padding:22px 20px; background:var(--surface); z-index:3; }
+    #spotify-gadget-preview .sheet[hidden] { display:none; }
+    #spotify-gadget-preview .sheet h2 { font:500 22px/1.3 system-ui,sans-serif; margin:0 0 24px; color:var(--text); }
+    #spotify-gadget-preview .sheet p { margin:10px 0; font-size:14px; }
+    #spotify-gadget-preview .sheet .muted { color:var(--secondary); }
+    #spotify-gadget-preview .sheet button { display:flex; align-items:center; justify-content:space-between; width:100%; padding:12px; margin-top:12px; min-height:44px; border-radius:8px; background:var(--control); }
+    #spotify-gadget-preview .sheet .close { margin-top:26px; justify-content:center; background:var(--green); color:light-dark(#ffffff,#10271f); }
+  </style>
+  <section class="player" aria-label="Gadget OS Spotify player concept">
+    <header class="top"><span aria-label="Back to launcher"><i data-lucide="chevron-left" aria-hidden="true"></i></span><span class="brand">Spotify</span><span aria-label="Wi-Fi connected"><i data-lucide="wifi" aria-hidden="true"></i></span></header>
+    <div class="content">
+      <button class="device cursor-interaction" aria-label="Choose playback device"><i data-lucide="speaker" aria-hidden="true"></i><span class="device-name">Living room</span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+      <div class="cover" role="img" aria-label="Illustrative album artwork: sun over a coastal landscape"><span>NORTH COAST</span><b>AFTERGLOW</b></div>
+      <div class="meta" aria-live="polite"><div class="song">Golden Hour</div><div class="artist">North Coast · Afterglow</div></div>
+      <div class="timeline"><div class="track" role="progressbar" aria-label="Song progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="38"><div class="fill"></div></div><div class="times"><span class="elapsed">1:24</span><span class="duration">3:42</span></div></div>
+      <div class="transport">
+        <button class="previous cursor-interaction" aria-label="Previous song"><i data-lucide="skip-back" aria-hidden="true"></i></button>
+        <button class="primary toggle cursor-interaction" aria-label="Pause"><span class="pause-icon"><i data-lucide="pause" aria-hidden="true"></i></span><span class="play-icon" hidden><i data-lucide="play" aria-hidden="true"></i></span></button>
+        <button class="next cursor-interaction" aria-label="Next song"><i data-lucide="skip-forward" aria-hidden="true"></i></button>
+      </div>
+      <footer class="foot"><span class="status" aria-live="polite">Playing · Demo</span><button class="details cursor-interaction"><i data-lucide="info" aria-hidden="true"></i> About this song</button></footer>
+    </div>
+    <section class="sheet about" aria-label="About this song" hidden><h2>About this song</h2><p class="about-title">Golden Hour</p><p class="muted">North Coast · Afterglow</p><p>Illustrative track and artwork.</p><p class="muted">In the app: album, release date and track details from Spotify.</p><p class="muted">Stories and lyrics would need a separate content provider.</p><button class="close cursor-interaction">Back to player</button></section>
+    <section class="sheet devices" aria-label="Playback devices" hidden><h2>Play on</h2><p class="muted">Demo devices</p><button class="device-option cursor-interaction" data-device="Living room">Living room <i data-lucide="speaker" aria-hidden="true"></i></button><button class="device-option cursor-interaction" data-device="Laptop">Laptop <i data-lucide="laptop" aria-hidden="true"></i></button><button class="close cursor-interaction">Back to player</button></section>
+  </section>
+  <script>
+    (() => {
+      const root=document.getElementById('spotify-gadget-preview');
+      const q=s=>root.querySelector(s);
+      const tracks=[{title:'Golden Hour',duration:'3:42',hue:0},{title:'Coastal Drive',duration:'4:08',hue:35},{title:'After the Rain',duration:'3:16',hue:160}];
+      const state={index:0,playing:true,device:'Living room',details:true};
+      function restore(saved){const v=saved?.privateContent;if(!v)return;if(Number.isInteger(v.index)&&v.index>=0&&v.index<tracks.length)state.index=v.index;if(typeof v.playing==='boolean')state.playing=v.playing;if(['Living room','Laptop'].includes(v.device))state.device=v.device;}
+      restore(window.openai?.widgetState);
+      function render(){const t=tracks[state.index];q('.song').textContent=t.title;q('.about-title').textContent=t.title;q('.duration').textContent=t.duration;q('.elapsed').textContent=state.index===0?'1:24':'0:00';q('.fill').style.width=state.index===0?'38%':'0%';q('.track').setAttribute('aria-valuenow',state.index===0?'38':'0');q('.cover').style.filter=`hue-rotate(${t.hue}deg)`;q('.pause-icon').hidden=!state.playing;q('.play-icon').hidden=state.playing;q('.toggle').setAttribute('aria-label',state.playing?'Pause':'Play');q('.status').textContent=(state.playing?'Playing':'Paused')+' · Demo';q('.device-name').textContent=state.device;q('.details').hidden=!state.details;}
+      function save(){window.openai?.setWidgetState({modelContent:{screen:'Spotify remote',track:tracks[state.index].title,playing:state.playing},privateContent:{index:state.index,playing:state.playing,device:state.device}})?.catch(()=>{});}
+      q('.toggle').onclick=()=>{state.playing=!state.playing;render();save();};
+      q('.next').onclick=()=>{state.index=(state.index+1)%tracks.length;render();save();};
+      q('.previous').onclick=()=>{state.index=(state.index+tracks.length-1)%tracks.length;render();save();};
+      q('.details').onclick=()=>{q('.about').hidden=false;};
+      q('.device').onclick=()=>{q('.devices').hidden=false;};
+      root.querySelectorAll('.close').forEach(b=>b.onclick=()=>{b.closest('.sheet').hidden=true;});
+      root.querySelectorAll('.device-option').forEach(b=>b.onclick=()=>{state.device=b.dataset.device;q('.devices').hidden=true;render();save();});
+      window.addEventListener('openai:set_globals',e=>{if(e.detail?.globals?.widgetState){restore(e.detail.globals.widgetState);render();}});
+      render();
+      if(globalThis.Tweak){const tweak=new Tweak({container:q('.player'),onChange:render});tweak.addToggle(state,'playing',{label:'Playing'});tweak.addToggle(state,'details',{label:'Show song details'});}
+    })();
+  </script>
+</div>

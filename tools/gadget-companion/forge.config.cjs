@@ -6,6 +6,7 @@ if (release && (!process.env.APPLE_SIGNING_IDENTITY || !process.env.APPLE_API_KE
 module.exports = {
   packagerConfig: {
     asar: true,
+    extraResource: [path.join(__dirname, '.native-media/native-media')],
     name: 'Gadget Companion',
     executableName: 'Gadget Companion',
     appBundleId: 'com.thingpulse.gadget-companion',
@@ -15,7 +16,7 @@ module.exports = {
       LSUIElement: true,
       NSLocalNetworkUsageDescription: 'Gadget Companion finds your Gadget and sends system stats and optional Codex usage over your local Wi-Fi.',
     },
-    ignore: [/^\/test($|\/)/, /^\/out($|\/)/, /^\/node_modules($|\/)/, /^\/site($|\/)/, /^\/desktop\/smoke\.mjs$/, /^\/\.git/],
+    ignore: [/^\/test($|\/)/, /^\/out($|\/)/, /^\/node_modules($|\/)/, /^\/site($|\/)/, /^\/desktop\/smoke\.mjs$/, /^\/\.git/, /^\/\.native-media($|\/)/],
     ...(release ? {
       osxSign: { identity: process.env.APPLE_SIGNING_IDENTITY },
       osxNotarize: {appleApiKey:process.env.APPLE_API_KEY,appleApiKeyId:process.env.APPLE_API_KEY_ID,appleApiIssuer:process.env.APPLE_API_ISSUER},

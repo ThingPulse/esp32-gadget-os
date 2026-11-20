@@ -8,6 +8,7 @@ struct Presentation {const char *id,*benefit,*setup,*symbol;uint32_t color;const
 inline const Presentation *presentation(const std::string &id){
  static const Presentation apps[]={
   {"agent-usage","Follow coding agents and remaining usage.","Install Gadget Companion, pair your computer and enable Activity.",LV_SYMBOL_LIST,0x8053b3,&agent_usage_preview,true},
+  {"media-remote","Control browser music and video with artwork.","Pair Gadget Companion and connect its Spotify Web / YouTube browser extension.",LV_SYMBOL_AUDIO,0x237e77,&media_remote_preview,true},
   {"system-monitor","See your Mac's CPU, memory and processes.","Install Gadget Companion on your Mac and pair it over Wi-Fi.",LV_SYMBOL_SETTINGS,0x287eaa,&system_monitor_preview,true},
   {"iss-tracker","Find the next visible space-station pass.","Set your device location. Wi-Fi refreshes pass predictions.",LV_SYMBOL_GPS,0x535eb3,&iss_tracker_preview,false},
   {"stocks","Keep prices and charts on your desk.","Connect to Wi-Fi and add stock or crypto symbols to your watchlist.",LV_SYMBOL_CHARGE,0x23846d,&stocks_preview,false},

@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 #define GADGET_APP_API_MAJOR 1
-#define GADGET_APP_API_MINOR 11
+#define GADGET_APP_API_MINOR 12
 /* All calls and callbacks run synchronously on the UI thread. Handles expire
  * at shutdown. No tasks, interrupts, exceptions, or background callbacks. */
 typedef void *gadget_handle;
@@ -23,7 +23,7 @@ enum { GADGET_HTTP_BUSY=-1, GADGET_HTTP_OFFLINE=-2, GADGET_HTTP_INVALID=-3,
  * handles returned by this table. At most 64 widgets, 160-byte text, depth 8.
  * box dimensions are logical pixels; flow is 0=absolute, 1=row, 2=column.
  * Setters return 0 on success, -1 for invalid/expired handles or arguments. */
-enum { GADGET_UI_ROOT, GADGET_UI_CONTAINER, GADGET_UI_LABEL, GADGET_UI_BUTTON, GADGET_UI_BAR, GADGET_UI_CHART, GADGET_UI_SPINNER, GADGET_UI_TEXTAREA, GADGET_UI_KEYBOARD, GADGET_UI_QRCODE, GADGET_UI_SLIDER };
+enum { GADGET_UI_ROOT, GADGET_UI_CONTAINER, GADGET_UI_LABEL, GADGET_UI_BUTTON, GADGET_UI_BAR, GADGET_UI_CHART, GADGET_UI_SPINNER, GADGET_UI_TEXTAREA, GADGET_UI_KEYBOARD, GADGET_UI_QRCODE, GADGET_UI_SLIDER, GADGET_UI_IMAGE };
 enum { GADGET_STYLE_DEFAULT, GADGET_STYLE_HEADER, GADGET_STYLE_CARD,
        GADGET_STYLE_TITLE, GADGET_STYLE_VALUE, GADGET_STYLE_MUTED,
        GADGET_STYLE_TAB, GADGET_STYLE_BACK, GADGET_STYLE_REFRESH,
@@ -197,6 +197,13 @@ typedef struct gadget_host_api {
      * returns to Settings > Apps. An in-app gear can call the same renderer
      * directly and handle its local Back action without unloading the app. */
     uint32_t (*launch_mode)(void);
+    /* API 1.12: Media Remote bridge. Only available to media-remote.
+     * One command in flight, expires in 3s; target <=48 ASCII identifier chars.
+     * Actions: play, pause, next, previous. Returns 0 queued, -1 busy/invalid,
+     * -2 unpaired. image copies a complete 160x160 RGB565 artwork into an IMAGE
+     * widget; id <=64 chars. No app pointers are retained. */
+    int32_t (*media_command)(const char *target,const char *action);
+    int32_t (*media_image)(gadget_handle image,const char *id);
 } gadget_host_api;
 typedef struct gadget_app_lifecycle {
     uint32_t struct_size;

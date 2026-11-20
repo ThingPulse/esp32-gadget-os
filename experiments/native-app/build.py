@@ -9,7 +9,7 @@ p.add_argument('--quiet', action='store_true', help='Skip the verbose ELF sectio
 p.add_argument('--chip', required=True, choices=['esp32', 'esp32s3'])
 p.add_argument('--id', help='Optional package ID for independent launcher discovery')
 p.add_argument('--version', default='0.1.0')
-p.add_argument('--app', choices=['transit','planes','home_assistant','stocks','settings_demo','counter','iss','agent_usage','system_monitor','iss_tracker'], default='counter')
+p.add_argument('--app', choices=['media_remote','transit','planes','home_assistant','stocks','settings_demo','counter','iss','agent_usage','system_monitor','iss_tracker'], default='counter')
 p.add_argument('--toolchain', type=pathlib.Path, required=True, help='PlatformIO toolchain bin directory')
 p.add_argument('--output', type=pathlib.Path, default=ROOT / '.pio/native-app-packages')
 p.add_argument('--usage-url', help='Private HTTPS companion URL for agent_usage')
@@ -32,7 +32,7 @@ if a.app=='agent_usage':
 cc = a.toolchain / f'xtensa-{a.chip}-elf-gcc'
 strip = a.toolchain / 'xtensa-esp-elf-strip'
 readelf = a.toolchain / 'xtensa-esp-elf-readelf'
-app_id = a.id or {'transit':'transit','planes':'planes','home_assistant':'home-assistant','stocks':'stocks','settings_demo':'settings-demo','counter':'native-demo','iss':'native-iss','iss_tracker':'iss-tracker','system_monitor':'system-monitor','agent_usage':'agent-usage'}[a.app]
+app_id = a.id or {'media_remote':'media-remote','transit':'transit','planes':'planes','home_assistant':'home-assistant','stocks':'stocks','settings_demo':'settings-demo','counter':'native-demo','iss':'native-iss','iss_tracker':'iss-tracker','system_monitor':'system-monitor','agent_usage':'agent-usage'}[a.app]
 import re
 if not re.fullmatch('[a-z][a-z0-9-]{0,31}',app_id): p.error('Invalid app ID')
 out = a.output / a.chip / app_id
@@ -48,8 +48,8 @@ subprocess.run([str(cc), '-Os', '-fPIC', '-fvisibility=hidden', '-ffreestanding'
 subprocess.run([str(strip), '--strip-unneeded', '--remove-section=.comment',
     '--remove-section=.got.loc', '--remove-section=.dynamic', '--remove-section=.xt.lit',
     '--remove-section=.xt.prop', '--remove-section=.xtensa.info', str(elf)], check=True)
-manifest = dict(id=app_id, version=a.version, name={'transit':'Transit','planes':'Planes','home_assistant':'Home Assistant','stocks':'Stocks','settings_demo':'Settings Demo','counter':'Native Counter','iss':'ISS Position','iss_tracker':'ISS','system_monitor':'System Monitor','agent_usage':'Agent Dashboard Demo' if a.usage_demo else 'Agent Dashboard'}[a.app], chip=a.chip,
-    api_major=1, api_minor={'transit':11,'planes':11,'home_assistant':11,'stocks':11,'settings_demo':8,'counter':0,'iss':1,'iss_tracker':5,'agent_usage':7,'system_monitor':11}[a.app], executable='app.elf')
+manifest = dict(id=app_id, version=a.version, name={'media_remote':'Media Remote','transit':'Transit','planes':'Planes','home_assistant':'Home Assistant','stocks':'Stocks','settings_demo':'Settings Demo','counter':'Native Counter','iss':'ISS Position','iss_tracker':'ISS','system_monitor':'System Monitor','agent_usage':'Agent Dashboard Demo' if a.usage_demo else 'Agent Dashboard'}[a.app], chip=a.chip,
+    api_major=1, api_minor={'media_remote':12,'transit':11,'planes':11,'home_assistant':11,'stocks':11,'settings_demo':8,'counter':0,'iss':1,'iss_tracker':5,'agent_usage':7,'system_monitor':11}[a.app], executable='app.elf')
 if a.app in ('transit','planes','home_assistant','settings_demo','stocks'): manifest['settings']=True
 (out / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
 if not a.quiet:

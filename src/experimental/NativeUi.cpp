@@ -1,5 +1,6 @@
 #if GADGET_OS_NATIVE_APP_LOADER || !defined(ARDUINO)
 #include "experimental/NativeUi.h"
+#include <src/misc/cache/lv_cache.h>
 #include "ui/ChartShade.h"
 #include "ui/I18n.h"
 #include "ui/TouchKeyboard.h"
@@ -11,7 +12,7 @@
 #endif
 namespace native_app { namespace ui {
 namespace {
-struct Item {lv_obj_t *obj=nullptr,*caption=nullptr;uint32_t kind=0,depth=0;int selection=-1;gadget_callback callback=nullptr;void *user=nullptr;lv_chart_series_t *series=nullptr;uintptr_t token=0;std::vector<gadget_draw_command> drawing;bool drawing_hook=false;gadget_gesture_callback gesture=nullptr;void *gesture_user=nullptr;bool pull=false;uint32_t direction=0;bool gesture_hook=false,smooth=false;};
+struct Item {lv_obj_t *obj=nullptr,*caption=nullptr;uint32_t kind=0,depth=0;int selection=-1;gadget_callback callback=nullptr;void *user=nullptr;lv_chart_series_t *series=nullptr;uintptr_t token=0;std::vector<gadget_draw_command> drawing;std::vector<uint8_t> pixels;lv_image_dsc_t image{};bool drawing_hook=false;gadget_gesture_callback gesture=nullptr;void *gesture_user=nullptr;bool pull=false;uint32_t direction=0;bool gesture_hook=false,smooth=false;};
 bool suspended=false;Item items[256];unsigned quota=64;uintptr_t next_token=1;lv_obj_t *screen=nullptr;void (*dispatch)(gadget_callback,void*)=nullptr;
 Item *find(gadget_handle h){if(!screen || suspended)return nullptr;for(auto &i:items)if(h==reinterpret_cast<gadget_handle>(i.token) && i.obj)return &i;return nullptr;}
 bool valid_text(const char *s){return s && strlen(s)<=160;}
@@ -24,13 +25,13 @@ void event(lv_event_t *e){
  if(((i->kind==GADGET_UI_SLIDER&&code==LV_EVENT_RELEASED)||(i->kind!=GADGET_UI_SLIDER&&code==LV_EVENT_CLICKED)) && dispatch && find(reinterpret_cast<gadget_handle>(i->token)) && i->callback)dispatch(i->callback,i->user);
 }
 gadget_handle create(gadget_handle parent,uint32_t kind,const char *text,gadget_callback cb,void *user){
- if(!screen || suspended || kind>GADGET_UI_SLIDER || (text&&strlen(text)>(kind==GADGET_UI_TEXTAREA?255U:160U)))return nullptr;
+ if(!screen || suspended || kind>GADGET_UI_IMAGE || (text&&strlen(text)>(kind==GADGET_UI_TEXTAREA?255U:160U)))return nullptr;
  auto *p=find(parent);
 
  if(kind==GADGET_UI_ROOT){if(parent || items[0].obj)return nullptr;}
  else if(!p || (p->kind!=GADGET_UI_ROOT && p->kind!=GADGET_UI_CONTAINER && p->kind!=GADGET_UI_BUTTON) || p->depth>=8)return nullptr;
  Item *item=nullptr;for(unsigned n=0;n<quota;++n)if(!items[n].obj){item=&items[n];break;}if(!item)return nullptr;
- lv_obj_t *obj=kind==GADGET_UI_QRCODE?lv_qrcode_create(p->obj):kind==GADGET_UI_SLIDER?lv_slider_create(p->obj):kind==GADGET_UI_TEXTAREA?lv_textarea_create(p->obj):kind==GADGET_UI_KEYBOARD?lv_keyboard_create(p->obj):kind==GADGET_UI_ROOT?screen:kind==GADGET_UI_LABEL?lv_label_create(p->obj):kind==GADGET_UI_BUTTON?lv_button_create(p->obj):kind==GADGET_UI_CHART?lv_chart_create(p->obj):kind==GADGET_UI_SPINNER?lv_spinner_create(p->obj):kind==GADGET_UI_BAR?lv_bar_create(p->obj):lv_obj_create(p->obj);
+ lv_obj_t *obj=kind==GADGET_UI_IMAGE?lv_image_create(p->obj):kind==GADGET_UI_QRCODE?lv_qrcode_create(p->obj):kind==GADGET_UI_SLIDER?lv_slider_create(p->obj):kind==GADGET_UI_TEXTAREA?lv_textarea_create(p->obj):kind==GADGET_UI_KEYBOARD?lv_keyboard_create(p->obj):kind==GADGET_UI_ROOT?screen:kind==GADGET_UI_LABEL?lv_label_create(p->obj):kind==GADGET_UI_BUTTON?lv_button_create(p->obj):kind==GADGET_UI_CHART?lv_chart_create(p->obj):kind==GADGET_UI_SPINNER?lv_spinner_create(p->obj):kind==GADGET_UI_BAR?lv_bar_create(p->obj):lv_obj_create(p->obj);
  if(!obj)return nullptr;*item={obj,nullptr,kind,p?p->depth+1:0,-1,cb,user};item->token=next_token++;
  if(kind!=GADGET_UI_TEXTAREA&&kind!=GADGET_UI_KEYBOARD&&kind!=GADGET_UI_QRCODE&&kind!=GADGET_UI_SLIDER)lv_obj_remove_style_all(obj);
  if(kind!=GADGET_UI_TEXTAREA)lv_obj_clear_flag(obj,LV_OBJ_FLAG_SCROLLABLE);
@@ -84,7 +85,7 @@ int32_t chart(gadget_handle h,const int32_t *v,uint32_t n){auto *i=find(h);if(!i
 int32_t opacity(gadget_handle h,uint32_t p){auto *i=find(h);if(!i||p>100)return -1;if(lv_obj_get_style_opa(i->obj,LV_PART_MAIN)!=p*255/100)lv_obj_set_style_opa(i->obj,p*255/100,0);return 0;}
 int32_t reserve(uint32_t n){if(!screen||suspended||n<quota||n>256)return -1;quota=n;return 0;}
 int32_t clear(gadget_handle h){auto*p=find(h);if(!p||(p->kind!=GADGET_UI_CONTAINER&&p->kind!=GADGET_UI_ROOT))return -1;
- for(auto&i:items)if(i.obj&&&i!=p){auto*a=lv_obj_get_parent(i.obj);while(a&&a!=p->obj)a=lv_obj_get_parent(a);if(a==p->obj)i={};}
+ for(auto&i:items)if(i.obj&&&i!=p){auto*a=lv_obj_get_parent(i.obj);while(a&&a!=p->obj)a=lv_obj_get_parent(a);if(a==p->obj){if(i.kind==GADGET_UI_IMAGE){lv_image_cache_drop(&i.image);lv_image_set_src(i.obj,nullptr);}i={};}}
  lv_obj_clean(p->obj);return 0;
 }
 int32_t scroll(gadget_handle h,uint32_t enable){auto*i=find(h);if(!i||i->kind!=GADGET_UI_CONTAINER||enable>1)return -1;if(enable){lv_obj_add_flag(i->obj,LV_OBJ_FLAG_SCROLLABLE);lv_obj_set_scroll_dir(i->obj,LV_DIR_VER);}else lv_obj_clear_flag(i->obj,LV_OBJ_FLAG_SCROLLABLE);return 0;}
@@ -135,10 +136,19 @@ int32_t interaction_active(gadget_handle h){auto*i=find(h);if(h&&!i)return -1;if
 int32_t qr(gadget_handle h,const char*t,uint32_t size){auto*i=find(h);if(!i||i->kind!=GADGET_UI_QRCODE||!t||strlen(t)>256||size<80||size>240)return -1;lv_qrcode_set_size(i->obj,size);lv_qrcode_set_dark_color(i->obj,lv_color_black());lv_qrcode_set_light_color(i->obj,lv_color_white());return lv_qrcode_update(i->obj,t,strlen(t))==LV_RESULT_OK?0:-1;}
 int32_t slider(gadget_handle h,int32_t low,int32_t high,int32_t value){auto*i=find(h);if(!i||i->kind!=GADGET_UI_SLIDER||low<0||high>10000||low>=high||value<low||value>high)return -1;lv_slider_set_range(i->obj,low,high);lv_slider_set_value(i->obj,value,LV_ANIM_OFF);return 0;}
 int32_t value_get(gadget_handle h){auto*i=find(h);return i&&i->kind==GADGET_UI_SLIDER?lv_slider_get_value(i->obj):-1;}
+int32_t image_rgb565(gadget_handle h,const uint8_t*p,uint32_t w,uint32_t height){
+ auto*i=find(h);if(!i||i->kind!=GADGET_UI_IMAGE||!p||w!=160||height!=160)return -1;
+ lv_image_cache_drop(&i->image);lv_image_set_src(i->obj,nullptr);i->pixels.assign(p,p+w*height*2);i->image={};
+ i->image.header.magic=LV_IMAGE_HEADER_MAGIC;i->image.header.cf=LV_COLOR_FORMAT_RGB565;
+ i->image.header.w=w;i->image.header.h=height;i->image.header.stride=w*2;
+ i->image.data_size=i->pixels.size();i->image.data=i->pixels.data();
+ lv_image_set_src(i->obj,&i->image);lv_obj_invalidate(i->obj);return 0;
+}
 const gadget_ui_api api={sizeof(api),create,box,flow,style,text,value,visible,selected,align,chart,opacity,reserve,clear,scroll,paint,draw,wrap,input_config,input_get,keyboard_attach,scroll_y,gestures,chart_fit,interaction_active,qr,slider,value_get};
 void begin(lv_obj_t *s,void (*d)(gadget_callback,void*)){end();quota=64;suspended=false;screen=s;dispatch=d;}
 void suspend(){suspended=true;}
 void end(){dispatch=nullptr; // Delete top-level owned widgets once; children follow.
+ for(auto &i:items)if(i.obj&&i.kind==GADGET_UI_IMAGE){lv_image_cache_drop(&i.image);lv_image_set_src(i.obj,nullptr);}
  for(auto &i:items)if(i.obj && i.depth==1)lv_obj_delete(i.obj);
  for(auto &i:items)i={};screen=nullptr;
 }

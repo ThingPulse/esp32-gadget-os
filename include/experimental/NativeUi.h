@@ -6,5 +6,6 @@ namespace native_app { namespace ui {
 void begin(lv_obj_t *screen, void (*dispatch)(gadget_callback,void*));
 void end();
 void suspend();
+int32_t image_rgb565(gadget_handle,const uint8_t*,uint32_t,uint32_t);
 extern const gadget_ui_api api;
 } }

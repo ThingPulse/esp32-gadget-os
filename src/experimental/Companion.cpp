@@ -2,6 +2,8 @@
 #include "experimental/Companion.h"
 #include "experimental/CompanionData.h"
 #include "experimental/CompanionChannels.h"
+#include "experimental/CompanionMedia.h"
+#include "experimental/NativeUi.h"
 #include "experimental/CompanionRequest.h"
 #include "experimental/NativeApp.h"
 #include "AppRegistry.h"
@@ -21,7 +23,7 @@
 namespace native_app::companion {
 namespace {
 WiFiServer server(8082);WiFiUDP discovery;WiFiClient client;
-ChannelStore channels;uint32_t system_refresh_id=0;
+ChannelStore channels;MediaState media;uint32_t system_refresh_id=0;
 bool initialized=false,listening=false,requested=false,visible=false,closing=false,connected=false,approved=false;
 std::string paired_token,paired_name,pending_token,pending_name,headers,output,body;
 size_t sent=0,content_length=0;
@@ -57,11 +59,13 @@ void handle(){
         pending_token=t;pending_name=name;pair_message();reply(202,"{\"pending\":true}");return;
     }
     if(method=="GET"&&route=="/v1/status"){
-        if(equal(supplied,paired_token)){std::string response="{\"paired\":true,\"protocol\":1,\"appChannels\":1,\"maxPayload\":2048,\"system\":1,\"activity\":1,\"systemRefresh\":"+std::to_string(system_refresh_id)+"}";reply(200,response.c_str());return;}
+        if(equal(supplied,paired_token)){std::string response="{\"paired\":true,\"protocol\":1,\"appChannels\":1,\"mediaRemote\":1,\"maxPayload\":2048,\"system\":1,\"activity\":1,\"systemRefresh\":"+std::to_string(system_refresh_id)+"}";reply(200,response.c_str());return;}
         if(visible&&!approved&&equal(supplied,pending_token)){reply(202,"{\"pending\":true}");return;}
         reply(403,"{\"error\":\"Pairing required\"}");return;
     }
     if(!equal(supplied,paired_token)){reply(403,"{\"error\":\"Pairing required\"}");return;}
+    if(method=="GET"&&route=="/v1/media/command"){static uint32_t boot=esp_random();JsonDocument d;deserializeJson(d,media.take(esp_timer_get_time()/1000));d["boot"]=boot;std::string s;serializeJson(d,s);reply(200,s.c_str());return;}
+    if(method=="POST"&&route=="/v1/media/artwork"){int r=media.artwork(body.data(),body.size());reply(r,"{}");return;}
     if(method=="POST"){
         std::string app,channel;
         // Legacy URLs are transport aliases. New applications use app-scoped routes.
@@ -113,13 +117,15 @@ void show(){
     accept_button=button("Confirm pairing",[](lv_event_t*){
         if(pending_token.empty()||int32_t(millis()-pair_deadline)>=0)return;
         if(!save(pending_token,pending_name)){lv_label_set_text(message,"Could not save pairing. Try again.");return;}
-        paired_token=pending_token;paired_name=pending_name;channels.clear();approved=true;pair_message();
+        paired_token=pending_token;paired_name=pending_name;channels.clear();media.clear();approved=true;pair_message();
     });
-    button("Forget computer",[](lv_event_t*){if(save("","")){paired_token.clear();paired_name.clear();channels.clear();clear_pending();pair_message();}});
+    button("Forget computer",[](lv_event_t*){if(save("","")){paired_token.clear();paired_name.clear();channels.clear();media.clear();clear_pending();pair_message();}});
     button("Back",[](lv_event_t*){closing=true;});pair_message();
 }
 }
 void request_pairing(){if(!native_app::busy()&&native_launcher_is_active())requested=true;}
+int32_t media_command(const char*t,const char*a){return paired_token.empty()?-2:media.enqueue(t,a,esp_timer_get_time()/1000);}
+int32_t media_image(void*h,const char*id){if(paired_token.empty()||!id||strnlen(id,65)>64)return -1;auto*p=media.image(id);return p?ui::image_rgb565(h,p->data(),160,160):-1;}
 bool paired(){return !paired_token.empty();}
 bool active(){return requested||visible;}
 int32_t read_channel(const char *app,const char *channel,char *out,uint32_t n,uint32_t *age_ms){

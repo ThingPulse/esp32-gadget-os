@@ -98,3 +98,47 @@ rate/size/depth limits, invalid-input preservation, eviction, monotonic ageing,
 revocation and legacy adapters. Agent Dashboard and System Monitor tests validate
 raw app payloads and residence-time handling. Companion tests cover feature
 negotiation, unchanged payload forwarding, authentication and legacy fallback.
+
+## Media Remote transport (SDK 1.12)
+
+The prototype adds authenticated `GET /v1/media/command` and
+`POST /v1/media/artwork` endpoints. They retain the existing HTTP framing,
+Origin rejection, paired key and 2048-byte request limit. Commands are consumed
+at most once, expire after three seconds, carry the selected media target, and
+are never retried automatically. The command response includes a boot identifier
+so Companion resends artwork after a gadget reboot.
+
+Artwork is one RAM-only 160×160 RGB565 image (little-endian), uploaded sequentially
+in JSON `{id, offset, hex}` chunks of at most 800 decoded bytes. `id` is the
+Companion's SHA-256 of the complete pixels. Offset zero starts a new transfer;
+out-of-order chunks are rejected and incomplete images are not exposed. This ID
+is for cache identity, not authentication. Pairing authentication protects uploads.
+A complete image is copied into a host-owned image widget. Staging plus displayed
+pixels cost approximately 100 KiB, released on clearing the transfer/UI as
+appropriate. No image URL is accepted by firmware.
+
+The Media Remote app receives ordinary app-owned `playback` snapshots through
+`/v1/apps/media-remote/playback`; it validates schema, age, controls and timings.
+Two append-only SDK functions, `media_command` and `media_image`, are restricted
+to the running `media-remote` app. Other SDK prefixes are unchanged. Pairing
+revocation clears pending commands and received artwork as well as channels.
+The existing shared UI now accepts `GADGET_UI_IMAGE`.
+
+Companion supplies this transport from macOS Now Playing, including desktop and
+browser players. Snapshots use source `spotify-desktop`, `apple-music`, or
+`macos`. Native target tokens
+hash the source process and track metadata, and commands recheck that identity
+before delivery. This reduces stale commands but cannot make MediaRemote's
+system-player targeting atomic. The native source is polled every second;
+failed reads clear availability and retry. The Gadget displays the source as a label because macOS determines the current
+player. `art_loading: 1` indicates a brief wait for player artwork. The Gadget
+shows a spinner during that wait and while a nonempty `art` ID has not yet become
+available through `media_image`. Missing artwork and stale sessions hide it.
+
+Media Remote also accepts `position_ms`, the position projected to Companion
+publication time. The app adds channel residence milliseconds while playing,
+then rounds once for display. Legacy second-based snapshots remain supported.
+The optional `details` channel carries the matching target token, lookup state,
+three bounded lyric lines, three short background paragraphs, and a source URL.
+It is ignored when stale or when its target differs from playback. Both channels
+stay within the existing 2048-byte and 500 ms publication limits.

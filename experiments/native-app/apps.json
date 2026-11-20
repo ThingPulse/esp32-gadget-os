@@ -42,6 +42,12 @@
       "id": "home-assistant",
       "version": "0.2.0",
       "description": "Control lights, switches, scenes and scripts. Configure your Home Assistant dashboard from your phone."
+    },
+    {
+      "source": "media_remote",
+      "id": "media-remote",
+      "version": "0.1.0",
+      "description": "Control music playing on your Mac, including Spotify and browser playback, with artwork. Requires Gadget Companion."
     }
   ],
   "retired_ids": [

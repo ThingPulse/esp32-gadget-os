@@ -23,6 +23,8 @@ function render(s){
     button.append(name,address);button.addEventListener('click',()=>act('pair',device.id));$('devices').append(button);
   }
   $('system-status').textContent=s.system.state==='waiting'?'CPU, memory, network and more. No extra account needed.':s.system.message;
+  $('media-extras').checked=!!s.preferences.mediaExtras;
+  $('media-enabled').checked=!!s.preferences.mediaEnabled;$('media-status').textContent=s.media?.message||'Media Remote is off.';
   $('activity-status').textContent=s.activity?.message||'';
   $('codex-activity').checked=!!s.preferences.codexActivity;$('claude-activity').checked=!!s.preferences.claudeActivity;
   $('codex-enabled').checked=s.preferences.codexEnabled;$('codex-status').textContent=s.codex.message;
@@ -69,3 +71,7 @@ $('history-refresh').onclick=refreshHistory;
 $('history-previous').onclick=()=>{historyOffset=Math.max(0,historyOffset-20);void refreshHistory();};
 $('history-next').onclick=()=>{historyOffset+=20;void refreshHistory();};
 void refreshHistory();setInterval(()=>{if(!document.hidden)void refreshHistory();},5000);
+
+$('media-enabled').onchange=async()=>{await act('media',$('media-enabled').checked);const s=await act('status');if(s)render(s);};
+
+$('media-extras').onchange=async()=>{await act('media-extras',$('media-extras').checked);const s=await act('status');if(s)render(s);};

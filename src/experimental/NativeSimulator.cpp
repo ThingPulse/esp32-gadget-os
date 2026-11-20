@@ -19,6 +19,7 @@
 
 void agent_usage_simulator_launch();
 void system_monitor_simulator_launch();
+void media_remote_simulator_launch();
 void iss_tracker_simulator_launch();
 void transit_simulator_launch();
 void transit_settings_simulator_launch();
@@ -136,6 +137,7 @@ void poll(){
         auto id=pending_id;pending_id.clear();preview_home=lv_screen_active();running_id=id;
         if(settings_entry){settings_entry=false;settings_adapters.at(id)();}
         else if(id=="agent-usage")agent_usage_simulator_launch();
+        else if(id=="media-remote")media_remote_simulator_launch();
         else if(id=="system-monitor")system_monitor_simulator_launch();
         else if(id=="iss-tracker")iss_tracker_simulator_launch();
         else if(id=="stocks")stocks_simulator_launch();

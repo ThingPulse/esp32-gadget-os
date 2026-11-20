@@ -1,4 +1,9 @@
 import {app,BrowserWindow,Tray,Menu,nativeImage,ipcMain,dialog,shell,powerMonitor} from 'electron';
+import {MacMedia} from '../src/media-macos.mjs';
+import {MacMediaSource} from '../src/media-macos-source.mjs';
+import {nativeArtwork} from './media-artwork.mjs';
+import {MediaExtras} from '../src/media-extras.mjs';
+import {MediaBridge} from '../src/media.mjs';
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {CompanionService} from '../src/desktop-service.mjs';
@@ -11,10 +16,20 @@ import {collectDesktopCodex} from './codex-path.mjs';
 const directory=dirname(fileURLToPath(import.meta.url));
 const smoke=process.env.GADGET_COMPANION_SMOKE==='1';
 if(smoke){app.setPath('userData',process.env.GADGET_COMPANION_TEST_DIR);app.disableHardwareAcceleration();}
+let media,extras,mediaStatus="Media Remote is off.";
 let window,tray,service,quitting=false,preferences={codexEnabled:false,codexPath:''},preferencesPath;
 let operation=false;
 const labels={setup:'Setup required',searching:'Looking for Gadgets',choose:'Choose a Gadget',pairing:'Confirm pairing',connected:'Connected',offline:'Gadget offline',repair:'Pairing required'};
-function status(){return {...service.status(),preferences:{...preferences,startAtLogin:app.isPackaged&&!smoke?app.getLoginItemSettings().openAtLogin:false},packaged:app.isPackaged,version:app.getVersion()};}
+function createMedia(){
+  const onStatus=message=>{mediaStatus=message;if(window)publish();};
+  const provider=new MacMediaSource({
+    api:smoke?{get:async()=>null}:new MacMedia(app.isPackaged?{directory:join(process.resourcesPath,'native-media')}:{}),
+    onStatus,artwork:nativeArtwork,
+  });
+  extras=new MediaExtras();extras.configure(preferences.mediaExtras===true);
+  media=new MediaBridge({service,provider,extras,onStatus});
+}
+function status(){return {...service.status(),media:{message:mediaStatus},preferences:{...preferences,startAtLogin:app.isPackaged&&!smoke?app.getLoginItemSettings().openAtLogin:false},packaged:app.isPackaged,version:app.getVersion()};}
 function publish(){
   const value=status();if(window&&!window.isDestroyed())window.webContents.send('companion:status',value);
   tray?.setToolTip(`Gadget Companion — ${labels[value.phase]||'Setup required'}`);
@@ -41,6 +56,12 @@ async function action(name,value){
       const result=await dialog.showMessageBox(window,{type:'question',message:'Forget this Gadget?',detail:'This computer will stop sending updates. You can pair it again later.',buttons:['Cancel','Forget Gadget'],defaultId:0,cancelId:0});
       if(result.response===1)await service.forget();return;
     }
+    case 'media-extras':
+      if(typeof value!=='boolean')throw new Error('Invalid setting.');
+      preferences.mediaExtras=value;extras.configure(value);await savePreferences();return;
+    case 'media':
+      if(typeof value!=='boolean')throw new Error('Invalid setting.');
+      if(value)await media.start();else await media.stop();preferences.mediaEnabled=value;await savePreferences();return;
     case 'codex':
       if(typeof value!=='boolean')throw new Error('Invalid setting.');
       preferences.codexEnabled=value;service.configureCodex(value,preferences.codexPath||'codex');await savePreferences();
@@ -72,12 +93,14 @@ if(!app.requestSingleInstanceLock()){app.quit();}
 else {
   app.on('second-instance',show);app.on('activate',show);
   app.on('window-all-closed',()=>{});
-  app.on('before-quit',()=>{quitting=true;service?.stop();});
+  app.on('before-quit',()=>{quitting=true;service?.stop();void media?.stop();});
   app.whenReady().then(async()=>{
   app.setName('Gadget Companion');app.dock?.hide();
   preferencesPath=join(app.getPath('userData'),'preferences.json');
-  try{const saved=await loadState(preferencesPath);if(saved)preferences={codexEnabled:saved.codexEnabled===true,codexPath:typeof saved.codexPath==='string'?saved.codexPath:'',codexActivity:saved.codexActivity===true,claudeActivity:saved.claudeActivity===true};}catch{}
+  try{const saved=await loadState(preferencesPath);if(saved)preferences={codexEnabled:saved.codexEnabled===true,codexPath:typeof saved.codexPath==='string'?saved.codexPath:'',codexActivity:saved.codexActivity===true,claudeActivity:saved.claudeActivity===true,mediaEnabled:saved.mediaEnabled===true,mediaExtras:saved.mediaExtras===true};}catch{}
   service=new CompanionService({collect:collectDesktopCodex,...(smoke?{statePath:join(app.getPath('userData'),'pairing.json'),autoPoll:false,transport:{discover:async()=>[{id:'AABBCCDDEEFF',name:'Gadget Desk',address:'192.168.1.42'}],request:async(_address,route)=>({status:route==='/v1/pair'?202:200,body:{system:1}})},pause:()=>new Promise(resolve=>setTimeout(resolve,300)),collect:async()=>{throw new Error('Codex is not installed.');}}:{})});
+  createMedia();
+  if(preferences.mediaEnabled&&!smoke){try{await media.start();}catch{preferences.mediaEnabled=false;mediaStatus='Media Remote could not start. Enable it to retry.';}}
   service.configureCodex(preferences.codexEnabled,preferences.codexPath||'codex');
   const icon=nativeImage.createFromPath(join(directory,'../assets/trayTemplate.png'));icon.setTemplateImage(true);
   tray=new Tray(icon);tray.on('double-click',show);
