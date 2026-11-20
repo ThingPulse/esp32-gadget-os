@@ -12,6 +12,7 @@
 #include <string>
 #include <cstdlib>
 #include <cstdio>
+#include <cstring>
 #include <unistd.h>
 #include <sys/wait.h>
 #include <algorithm>
@@ -73,7 +74,7 @@ int32_t request_http(const gadget_http_request*args,gadget_http_callback cb,void
  auto r=std::make_shared<Request>();request=r;callback=cb;callback_user=u;
  std::thread([r,url,method,body,token,ca,fixture,cap]{if(fixture.empty())transport(r,url,method,body,token,ca,cap);else{std::string name=url.find("geocode")!=std::string::npos?"search":url.find("stoptimes")!=std::string::npos?"board":url.find("v6/trip")!=std::string::npos?"trip":url.find("callsign/")!=std::string::npos?"route":url.find("/api/template")!=std::string::npos?"discovery":url.find("/api/services/")!=std::string::npos?"action":url.find("/api/states/")!=std::string::npos?url.substr(url.rfind('/')+1):"planes";std::ifstream file(fixture+"/"+name+".json");if(file){char c;while(file.get(c)&&r->body.size()<=cap)r->body+=c;r->status=r->body.size()>cap?GADGET_HTTP_TOO_LARGE:200;}else r->status=404;}r->done.store(true,std::memory_order_release);}).detach();return 0;
 }
-int32_t get(const char*url,uint32_t cap,gadget_http_callback cb,void*u){if(!url||strncmp(url,"https://",8))return GADGET_HTTP_INVALID;gadget_http_request r{sizeof r,url,"GET","","","",cap};return request_http(&r,cb,u);}
+int32_t get(const char*url,uint32_t cap,gadget_http_callback cb,void*u){if(!url||std::strncmp(url,"https://",8))return GADGET_HTTP_INVALID;gadget_http_request r{sizeof r,url,"GET","","","",cap};return request_http(&r,cb,u);}
 void launch(const char*id,bool settings,int(*entry)(int,char**)){
  app_id=id;home=lv_screen_active();auto*screen=lv_obj_create(nullptr);closing=false;settings_mode=settings;
  native_app::ui::begin(screen,dispatch);native_app::settings::begin((app_id+"-preview").c_str());services::begin((app_id+"-preview").c_str());

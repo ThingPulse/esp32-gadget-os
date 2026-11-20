@@ -15,7 +15,9 @@ with tempfile.TemporaryDirectory() as source:
   return header+hashlib.sha256(header+payload).digest()+payload
  with tempfile.TemporaryDirectory() as folder:
   folder=pathlib.Path(folder);fixtures={'ok-generic':pack(base),'bad-elf':pack(base,b'x'*100),'bad-icon':pack(base,icon=b'x')}
-  for key,value in [('id','../escape'),('id','a/b'),('id','A'),('id','a'*33),('name',''),('name','n'*33),('version','v'*33),('chip','esp32'),('api_major',2),('api_minor',12),('api_minor',-1),('executable','../app.elf')]:
+  # SDK 1.12 is supported; keep both sides of the compatibility boundary covered.
+  fixtures['ok-api-1.12']=pack(dict(base,api_minor=12))
+  for key,value in [('id','../escape'),('id','a/b'),('id','A'),('id','a'*33),('name',''),('name','n'*33),('version','v'*33),('chip','esp32'),('api_major',2),('api_minor',13),('api_minor',-1),('executable','../app.elf')]:
    fixtures[f'bad-{len(fixtures)}']=pack(dict(base,**{key:value}))
   fixtures['bad-extra']=pack(base)+b'x'
   for name,data in fixtures.items():(folder/name).write_bytes(data)

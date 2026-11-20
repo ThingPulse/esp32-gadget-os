@@ -22,7 +22,8 @@ test('durable distinct turns, reported tokens, restart, privacy and no cache/rea
  const sample=await new ActivityCollector({directory,clock:()=>864000000}).sample();assert.equal(sample.count,2);assert.equal(sample.s1_tokens_v,240);
  const folder=join(directory,'history');const file=join(folder,(await readdir(folder))[0]);
  const raw=await readFile(file,'utf8');for(const secret of ['SECRET','/private','secret-session','token_usage','prompt'])assert(!raw.includes(secret));
- assert.equal((await stat(file)).mode&0o777,0o600);
+ // Windows reports synthetic mode bits; POSIX permissions are not Windows ACLs.
+ if(process.platform!=='win32')assert.equal((await stat(file)).mode&0o777,0o600);
 }));
 test('missing or malformed usage remains unknown; zero is a valid report; cache is a subset',()=>temporary(async directory=>{
  const write=writer(directory);await write('UserPromptSubmit');
