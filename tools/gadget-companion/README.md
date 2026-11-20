@@ -12,9 +12,9 @@ See the [channel contract and migration guide](../../docs/companion-channels.md)
 Update firmware once before installing the SDK 1.7 apps. Payload changes after
 that need only companion/app updates, provided they fit the transport limits.
 
-A macOS menu-bar app that connects your Gadget to your computer. The desktop
+A macOS menu-bar and Windows tray app that connects your Gadget to your computer. The desktop
 app bundles its own runtime: users do not install Node.js or keep a terminal open.
-The command-line version remains available for development and Linux/Windows usage feeds.
+The command-line version remains available for development and Linux usage feeds.
 
 ## Install on a Mac
 
@@ -37,18 +37,43 @@ If discovery fails, expand **Can’t find it automatically?** and enter the Gadg
 **Forget Gadget** removes the local pairing; revoke it on the Gadget too via
 **Pair computer → Forget computer** if the computer should no longer have access.
 
+## Windows test builds
+
+Windows 11 x64 and ARM64 builds are produced by the **Gadget Companion desktop**
+GitHub Actions workflow. Download `gadget-companion-windows-x64` for a typical PC,
+or `gadget-companion-windows-arm64` for Windows ARM in Fusion. Extract the artifact
+and its application ZIP completely, keep the whole folder in a stable location,
+and run **Gadget Companion.exe**. Node.js and .NET are bundled; no separate runtime
+installation is needed. Pair using the same steps as on macOS. Allow local network
+access on your trusted private network if Windows Firewall asks.
+
+These are unsigned portable test builds, not installers. Windows may show a
+SmartScreen warning. They are not published to the signed macOS release or the
+public download page. Windows code signing, an installer and automatic updates
+remain release work. Start at login refers to the extracted executable, so moving
+or deleting its folder requires disabling/re-enabling that option.
+
+System Monitor and Media Remote have native Windows providers. Automatic Codex/
+Claude activity-hook setup is currently disabled on Windows; Codex usage remains
+available when its CLI is installed and signed in. Network counters sum active
+non-loopback adapters (VPN/virtual adapters can count traffic more than once).
+
+See [Windows builds and Fusion testing](docs/windows.md) for build commands,
+CI coverage, the fresh-VM script and the manual playback/pairing checklist.
+
 ## Media Remote
 
 In the Companion, enable **Media Remote**. Play music in desktop Spotify, Music, or a participating browser. The
 Companion follows the system's current player and sends artwork, track information,
 and playback state to your paired Gadget. Play/pause, next, and previous commands
 return to that player. No extension or Spotify developer credentials are needed.
-Install the updated Media Remote app on Gadget OS with SDK 1.12 and keep the Mac
+Install the updated Media Remote app on Gadget OS with SDK 1.12 and keep the computer
 awake. Player support for artwork and individual controls varies.
 
 The packaged app includes the native helper. For development, first run
-`npm run media:build` (requires Git, CMake, and Xcode Command Line Tools). Native
-media uses private macOS APIs and may need an update after an OS change. The
+`npm run media:build` (Git, CMake, and Xcode Command Line Tools on macOS;
+.NET 10 SDK on Windows). Windows uses the supported system media-session API.
+On macOS, native media uses private APIs and may need an update after an OS change. The
 [diagnostics and implementation notes](docs/native-media-prototype.md) explain
 how to test your player. Media is optional and off by default.
 

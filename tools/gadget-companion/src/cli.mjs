@@ -7,6 +7,7 @@ import {snapshotRoute,discover,request,newToken,pairingCode} from './protocol.mj
 import {collectCodex,snapshot} from './codex.mjs';
 import {ActivityCollector} from './activity.mjs';
 import {configureActivity} from './activity-setup.mjs';
+import {windowsSystem} from './native-windows.mjs';
 import {SystemCollector} from './system.mjs';
 import {defaultState,loadState,saveState} from './state.mjs';
 
@@ -66,7 +67,7 @@ async function main(){
   if(o['activity-snapshot']){const collector=new ActivityCollector();while(!stopped){await saveState(o['activity-snapshot'],{...await collector.sample(),generated_at:Math.floor(Date.now()/1000)});if(o.once)break;await pause(2000);}return;}
   if(Number(process.versions.node.split('.')[0])<22)throw new Error('Install Node.js 22 or newer.');
   console.log('Gadget Companion — Codex usage and system monitoring. Ctrl+C to stop.');
-  if(o['system-snapshot']){const collector=new SystemCollector();while(!stopped){const began=Date.now(),data=await collector.sample();if(!data)throw new Error('System metrics currently require macOS.');await saveState(o['system-snapshot'],{...data,generated_at:Math.floor(Date.now()/1000)});if(o.once)break;await pause(Math.max(0,2000-(Date.now()-began)));}return;}
+  if(o['system-snapshot']){const collector=new SystemCollector();while(!stopped){const began=Date.now(),data=await collector.sample();if(!data)throw new Error('System metrics currently require macOS or Windows.');await saveState(o['system-snapshot'],{...data,generated_at:Math.floor(Date.now()/1000)});if(o.once)break;await pause(Math.max(0,2000-(Date.now()-began)));}return;}
   if(o.snapshot){
     while(!stopped){
       try{const summary=await collectCodex({executable:o.codex||'codex',signal:stop.signal});await saveState(o.snapshot,snapshot(summary));console.log('Simulator snapshot updated.');}
@@ -114,4 +115,4 @@ async function main(){
   if(codexTask){stop.abort();await codexTask;}
 
 }
-main().catch(e=>{if(!stopped){console.error(e.message);process.exitCode=1;}});
+main().catch(e=>{if(!stopped){console.error(e.message);process.exitCode=1;}}).finally(()=>windowsSystem.close());

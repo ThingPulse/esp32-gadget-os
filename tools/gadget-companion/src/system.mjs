@@ -1,4 +1,5 @@
 import os from 'node:os';
+import {windowsSystem} from './native-windows.mjs';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {performance} from 'node:perf_hooks';
@@ -19,16 +20,25 @@ export function battery(text){if(!text)return {battery:-1,power:-1};const m=text
 export function disk(text){const line=text.trim().split('\n').at(-1),m=line?.match(/^\S+\s+(\d+)\s+\d+\s+(\d+)\s/);return m?{disk_total_mib:Math.floor(Number(m[1])/1024),disk_free_mib:Math.floor(Number(m[2])/1024)}:{disk_total_mib:-1,disk_free_mib:-1};}
 export function cpuDelta(previous,current){if(!previous||!current.length||previous.length!==current.length)return -1;let total=0,idle=0;for(let i=0;i<current.length;i++){for(const key of ['user','nice','sys','idle','irq']){const d=current[i].times[key]-previous[i].times[key];if(d<0)return -1;total+=d;if(key==='idle')idle+=d;}}return total>0?Math.round(100*(total-idle)/total):-1;}
 export class SystemCollector {
- constructor({command=run,system=os,clock=()=>performance.now()}={}){this.command=command;this.system=system;this.clock=clock;this.previous=null;this.slow=null;this.slowAt=-Infinity;this.cpuHistory=[];this.ramHistory=[];}
+ constructor({command=run,system=os,clock=()=>performance.now(),native=windowsSystem}={}){this.native=native;this.command=command;this.system=system;this.clock=clock;this.previous=null;this.slow=null;this.slowAt=-Infinity;this.cpuHistory=[];this.ramHistory=[];}
+ close(){if(this.system.platform()==='win32')this.native.close();}
  async sample(force=false){
-  if(this.system.platform()!=='darwin')return null;
+  if(!['darwin','win32'].includes(this.system.platform()))return null;
   const start=this.clock(),os=this.system,cmd=this.command;
+  let used,rows,traffic;
+  if(os.platform()==='win32'){
+    const snapshot=await this.native.request('system');
+    this.slow=snapshot;used=Math.max(0,os.totalmem()-os.freemem());
+    rows=snapshot.rows.map(p=>({...p,name:cleanName(p.name).slice(0,32)}));traffic=snapshot.traffic;
+  }else{
   const slow=force||start-this.slowAt>=30000;
   const tasks=[cmd('/usr/bin/vm_stat'),cmd('/bin/ps',['-axo','pid=,time=,rss=,comm=']),cmd('/usr/sbin/netstat',['-ibn'])];
   if(slow)tasks.push(cmd('/usr/bin/pmset',['-g','batt']),cmd('/bin/df',['-k','/System/Volumes/Data']),cmd('/sbin/route',['-n','get','default']),cmd('/usr/sbin/diskutil',['info','/System/Volumes/Data']));
   const [vm,ps,net,batt,df,route,volume]=await Promise.all(tasks);
   if(slow){this.slow={...battery(batt),...disk(df),iface:route.match(/interface:\s*(\S+)/)?.[1],volume:cleanName(volume.match(/^\s*Volume Name:\s*(.+)$/m)?.[1]||'Startup volume')};this.slowAt=start;}
-  const cpus=os.cpus(),total=os.totalmem(),used=memory(vm,total),rows=processes(ps),traffic=network(net,this.slow.iface),now=this.clock(),prev=this.previous,seconds=prev?(now-prev.time)/1000:0;
+    used=memory(vm,os.totalmem());rows=processes(ps);traffic=network(net,this.slow.iface);
+  }
+  const cpus=os.cpus(),total=os.totalmem(),now=this.clock(),prev=this.previous,seconds=prev?(now-prev.time)/1000:0;
   const valid=seconds>0&&seconds<=6,cpu=valid?cpuDelta(prev.cpus,cpus):-1;
   const ram10=used===null?-1:Math.round(used/total*1000);
   const ram=ram10<0?-1:Math.round(ram10/10);

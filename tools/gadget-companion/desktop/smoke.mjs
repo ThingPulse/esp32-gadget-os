@@ -11,7 +11,7 @@ import {recordEvent} from '../src/activity.mjs';
 const work=await mkdtemp(join(process.platform==='darwin'?'/tmp':tmpdir(),'gadget-desktop-test-'));
 const output=resolve('out/screenshots');await mkdir(output,{recursive:true});
 const server=createServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));const port=server.address().port;await new Promise(r=>server.close(r));
-const binary=process.env.GADGET_COMPANION_BINARY||resolve('node_modules/electron/dist/Electron.app/Contents/MacOS/Electron');
+const binary=process.env.GADGET_COMPANION_BINARY||resolve(process.platform==='win32'?'node_modules/electron/dist/electron.exe':'node_modules/electron/dist/Electron.app/Contents/MacOS/Electron');
 const args=process.env.GADGET_COMPANION_BINARY?[]:['.'];
 let log='',child,ws;
 try {

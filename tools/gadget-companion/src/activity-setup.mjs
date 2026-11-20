@@ -7,9 +7,9 @@ import {events} from './activity.mjs';
 import {saveState} from './state.mjs';
 const marker='--gadget-agent-hook';
 const quote=s=>"'"+s.replaceAll("'","'\\''")+"'";
-export async function configureActivity(provider,enabled,{home=homedir(),executable=process.execPath,electron=!!process.versions.electron,script=fileURLToPath(new URL('./agent-hook.mjs',import.meta.url))}={}){
+export async function configureActivity(provider,enabled,{platform=process.platform,home=homedir(),executable=process.execPath,electron=!!process.versions.electron,script=fileURLToPath(new URL('./agent-hook.mjs',import.meta.url))}={}){
  if(!['codex','claude'].includes(provider))throw new Error('Unknown agent.');
- if(process.platform==='win32')throw new Error('Automatic hook setup currently supports macOS and Linux.');
+ if(platform==='win32')throw new Error('Automatic hook setup currently supports macOS and Linux.');
  const path=provider==='codex'?join(process.env.CODEX_HOME||join(home,'.codex'),'hooks.json'):join(home,'.claude','settings.json');
  let config={},exists=false;
  try{config=JSON.parse(await readFile(path,'utf8'));exists=true;}catch(e){if(e.code!=='ENOENT')throw new Error('Could not read agent settings. Existing settings were left unchanged.');}

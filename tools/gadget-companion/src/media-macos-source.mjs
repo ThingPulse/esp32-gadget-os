@@ -36,15 +36,15 @@ export class MacMediaSource {
         try {this.converted = this.artwork(Buffer.from(value.artworkData, 'base64'));} catch {}
       }
     }
-    const source = value.bundleIdentifier === 'com.spotify.client' ? 'spotify-desktop' : value.bundleIdentifier === 'com.apple.Music' ? 'apple-music' : 'macos';
+    const source = value.bundleIdentifier === 'com.spotify.client' ? 'spotify-desktop' : value.bundleIdentifier === 'com.apple.Music' ? 'apple-music' : value.source === 'windows' ? 'windows' : 'macos';
     this.receive({type:'snapshot', target:this.target, source, title:value.title, artist:value.artist, album:value.album,
       playing:value.playing, position:value.elapsedTimeNow ?? value.elapsedTime, duration:value.duration,
-      actions:value.prohibitsSkip ? ['play','pause'] : ['play','pause','next','previous'], artwork:this.converted || null, artworkLoading:!this.converted && this.clock() < this.artworkWaitUntil});
+      actions:value.actions ?? (value.prohibitsSkip ? ['play','pause'] : ['play','pause','next','previous']), artwork:this.converted || null, artworkLoading:!this.converted && this.clock() < this.artworkWaitUntil});
   }
   schedule(generation) {
     this.timer = setTimeout(async () => {
       try {const value = await this.api.get(); if (generation === this.generation) this.publish(value);}
-      catch {if (generation === this.generation) {this.key = ''; this.target = ''; this.receive({type:'clear'}); this.onStatus('macOS media unavailable. Retrying…');}}
+      catch {if (generation === this.generation) {this.key = ''; this.target = ''; this.receive({type:'clear'}); this.onStatus('System media unavailable. Retrying…');}}
       if (generation === this.generation) this.schedule(generation);
     }, 500);
   }
@@ -52,5 +52,5 @@ export class MacMediaSource {
     if (!this.target || command.target !== this.target) throw Error('The current player changed. Try again.');
     await this.api.send(command.action, this.key);
   }
-  async stop() {++this.generation; clearTimeout(this.timer); this.key = ''; this.target = '';}
+  async stop() {++this.generation; clearTimeout(this.timer); this.api.close?.(); this.key = ''; this.target = '';}
 }

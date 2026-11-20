@@ -1,4 +1,5 @@
 import {app,BrowserWindow,Tray,Menu,nativeImage,ipcMain,dialog,shell,powerMonitor} from 'electron';
+import {WindowsNative,windowsSystem} from '../src/native-windows.mjs';
 import {MacMedia} from '../src/media-macos.mjs';
 import {MacMediaSource} from '../src/media-macos-source.mjs';
 import {nativeArtwork} from './media-artwork.mjs';
@@ -23,13 +24,13 @@ const labels={setup:'Setup required',searching:'Looking for Gadgets',choose:'Cho
 function createMedia(){
   const onStatus=message=>{mediaStatus=message;if(window)publish();};
   const provider=new MacMediaSource({
-    api:smoke?{get:async()=>null}:new MacMedia(app.isPackaged?{directory:join(process.resourcesPath,'native-media')}:{}),
+    api:smoke?{get:async()=>null}:new (process.platform==='win32'?WindowsNative:MacMedia)(app.isPackaged?{directory:join(process.resourcesPath,'native-media')}:{}),
     onStatus,artwork:nativeArtwork,
   });
   extras=new MediaExtras();extras.configure(preferences.mediaExtras===true);
   media=new MediaBridge({service,provider,extras,onStatus});
 }
-function status(){return {...service.status(),media:{message:mediaStatus},preferences:{...preferences,startAtLogin:app.isPackaged&&!smoke?app.getLoginItemSettings().openAtLogin:false},packaged:app.isPackaged,version:app.getVersion()};}
+function status(){return {...service.status(),media:{message:mediaStatus},preferences:{...preferences,startAtLogin:app.isPackaged&&!smoke?app.getLoginItemSettings().openAtLogin:false},platform:process.platform,packaged:app.isPackaged,version:app.getVersion()};}
 function publish(){
   const value=status();if(window&&!window.isDestroyed())window.webContents.send('companion:status',value);
   tray?.setToolTip(`Gadget Companion — ${labels[value.phase]||'Setup required'}`);
@@ -93,8 +94,9 @@ if(!app.requestSingleInstanceLock()){app.quit();}
 else {
   app.on('second-instance',show);app.on('activate',show);
   app.on('window-all-closed',()=>{});
-  app.on('before-quit',()=>{quitting=true;service?.stop();void media?.stop();});
+  app.on('before-quit',()=>{quitting=true;service?.stop();windowsSystem.close();void media?.stop();});
   app.whenReady().then(async()=>{
+  if(process.platform==='win32'&&app.isPackaged)windowsSystem.directory=join(process.resourcesPath,'native-media');
   app.setName('Gadget Companion');app.dock?.hide();
   preferencesPath=join(app.getPath('userData'),'preferences.json');
   try{const saved=await loadState(preferencesPath);if(saved)preferences={codexEnabled:saved.codexEnabled===true,codexPath:typeof saved.codexPath==='string'?saved.codexPath:'',codexActivity:saved.codexActivity===true,claudeActivity:saved.claudeActivity===true,mediaEnabled:saved.mediaEnabled===true,mediaExtras:saved.mediaExtras===true};}catch{}
@@ -102,7 +104,8 @@ else {
   createMedia();
   if(preferences.mediaEnabled&&!smoke){try{await media.start();}catch{preferences.mediaEnabled=false;mediaStatus='Media Remote could not start. Enable it to retry.';}}
   service.configureCodex(preferences.codexEnabled,preferences.codexPath||'codex');
-  const icon=nativeImage.createFromPath(join(directory,'../assets/trayTemplate.png'));icon.setTemplateImage(true);
+  let icon=nativeImage.createFromPath(join(directory,process.platform==='darwin'?'../assets/trayTemplate.png':'../assets/companion.png'));
+  if(process.platform==='darwin')icon.setTemplateImage(true);else icon=icon.resize({width:24,height:24});
   tray=new Tray(icon);tray.on('double-click',show);
   window=new BrowserWindow({width:560,height:760,minWidth:480,minHeight:640,show:false,title:'Gadget Companion',backgroundColor:'#111b29',autoHideMenuBar:true,
     webPreferences:{preload:join(directory,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});

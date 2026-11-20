@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {join} from 'node:path';
 import assert from 'node:assert/strict';
 import {MacMedia, sessionKey} from '../src/media-macos.mjs';
 const state = {bundleIdentifier: 'com.google.Chrome', title: 'Track', artist: 'Artist', playing: true, contentItemIdentifier: 'track-1'};
@@ -11,7 +12,7 @@ test('native commands use the system Perl and an argument array; artwork is reta
   assert.equal((await api.get()).artworkData, 'aGVsbG8=');
   await api.send('previous', sessionKey(state));
   assert.equal(calls[2][0], '/usr/bin/perl');
-  assert.deepEqual(calls[2][1], ['/tmp/helper with spaces/source/bin/mediaremote-adapter.pl', '/tmp/helper with spaces/build/MediaRemoteAdapter.framework', 'send', '5']);
+  assert.deepEqual(calls[2][1], [join('/tmp/helper with spaces','source/bin/mediaremote-adapter.pl'), join('/tmp/helper with spaces','build/MediaRemoteAdapter.framework'), 'send', '5']);
   assert.equal(calls[2][2].timeout, 8000);
 });
 test('native commands reject stale tracks, missing sessions, and unsupported actions', async () => {

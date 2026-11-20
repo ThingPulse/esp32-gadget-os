@@ -5,12 +5,21 @@
 static const gadget_host_api *host;static const gadget_ui_api *ui;
 static gadget_handle title,artist,source,cover,placeholder,spinner,status,progress,timing,buttons[3];
 static gadget_handle tabs[3],detail_lines[3],detail_heading,detail_footer,detail_qr;static unsigned page;
-static char qr_url[161];static char target[49],art[65],shown_art[65];static unsigned live,playing,capabilities[3],busy,position,duration;
+static char qr_url[161];static char target[49],art[65],shown_art[65];static unsigned live,playing,capabilities[3],busy,position,duration,previous_pending;static char previous_target[49];
 static void copy(char*d,const char*s,unsigned n){unsigned i=0;while(i+1<n&&s[i]){d[i]=s[i];++i;}d[i]=0;}
 static int same(const char*a,const char*b){while(*a&&*a==*b){++a;++b;}return *a==*b;}
 static int32_t number(const char*j,unsigned n,const char*k){int32_t v=-1;if(host->json_number_scaled(j,n,k,1,&v))return -1;return v;}
 static void string(const char*j,unsigned n,const char*k,char*out,unsigned cap){if(host->json_string(j,n,k,out,cap)<0)out[0]=0;}
-static void command(void*u){const char*action=(const char*)u;if(!live||busy)return;if(same(action,"toggle"))action=playing?"pause":"play";if(host->media_command(target,action)==0){busy=15;ui->text(status,"Sending...");}else ui->text(status,"Please wait, then try again.");}
+static void command(void*u){
+ const char*action=(const char*)u;if(!live)return;
+ if(same(action,"toggle")){if(busy)return;action=playing?"pause":"play";}
+ if(same(action,"previous")&&!capabilities[0])return;
+ if(!same(action,"previous"))previous_pending=0;
+ else if(previous_pending)return; /* At most one extra intentional tap. */
+ if(host->media_command(target,action)==0){busy=3;ui->text(status,"Sending...");}
+ else if(same(action,"previous")){copy(previous_target,target,sizeof previous_target);previous_pending=5;ui->text(status,"Sending...");}
+ else ui->text(status,"Please wait, then try again.");
+}
 static void close_app(void*u){(void)u;host->request_close();}
 static void shutdown(void){host=0;}
 static char*digits(char*p,unsigned n){if(n>=10)p=digits(p,n/10);*p++=(char)('0'+n%10);return p;}
@@ -47,7 +56,7 @@ static void read_snapshot(void){
   live=observed>=0&&observed<=5&&age+(unsigned)observed*1000<6000&&target[0];
   if(live){
    playing=number(j,n,"playing")==1;string(j,n,"title",text,sizeof text);ui->text(title,text[0]?text:"Untitled");string(j,n,"artist",text,sizeof text);ui->text(artist,text);
-   string(j,n,"source",text,sizeof text);ui->text(source,same(text,"spotify-desktop")?"Spotify":same(text,"apple-music")?"Music":"macOS Now Playing");
+   string(j,n,"source",text,sizeof text);ui->text(source,same(text,"spotify-desktop")?"Spotify":same(text,"apple-music")?"Music":same(text,"windows")?"Windows Now Playing":"macOS Now Playing");
    string(j,n,"art",art,sizeof art);
    if(!same(art,shown_art)){
     shown_art[0]=0;
@@ -64,8 +73,8 @@ static void read_snapshot(void){
    string(j,n,"error",error,sizeof error);ui->text(status,error[0]?error:busy?"Sending...":loading?"Loading artwork...":playing?"Playing on your computer":"Paused");
   }
  }
- if(!live){ui->text(title,"Media Remote");ui->text(artist,"Music on your computer");ui->text(source,"macOS Now Playing");ui->text(status,n==-2?"Pair in Add apps > Pair computer":n<=0||age>=6000?"Waiting for Gadget Companion":"Start playback on your computer");ui->text(timing,"");ui->value(progress,0);ui->visible(cover,0);ui->visible(spinner,0);ui->visible(placeholder,1);shown_art[0]=0;}
- for(unsigned i=0;i<3;++i)ui->style(buttons[i],live&&capabilities[i]&&!busy?GADGET_STYLE_ENABLED:GADGET_STYLE_DISABLED);
+ if(!live){ui->text(title,"Media Remote");ui->text(artist,"Music on your computer");ui->text(source,"System Now Playing");ui->text(status,n==-2?"Pair in Add apps > Pair computer":n<=0||age>=6000?"Waiting for Gadget Companion":"Start playback on your computer");ui->text(timing,"");ui->value(progress,0);ui->visible(cover,0);ui->visible(spinner,0);ui->visible(placeholder,1);shown_art[0]=0;}
+ for(unsigned i=0;i<3;++i)ui->style(buttons[i],live&&capabilities[i]&&(i!=1||!busy)?GADGET_STYLE_ENABLED:GADGET_STYLE_DISABLED);
  for(unsigned i=0;i<3;i++){ui->selected(tabs[i],page==i);ui->visible(detail_lines[i],page!=0);}
  ui->visible(source,page==0);ui->visible(title,page==0);ui->visible(artist,page==0);ui->visible(progress,page==0);ui->visible(timing,page==0);ui->visible(status,page==0);
  for(unsigned i=0;i<3;i++)ui->visible(buttons[i],page==0);
@@ -73,16 +82,25 @@ static void read_snapshot(void){
  if(page){ui->visible(cover,0);ui->visible(spinner,0);ui->visible(placeholder,0);read_details();}else ui->visible(detail_qr,0);
  ui->text(buttons[1],playing?"\xef\x81\x8c":"\xef\x81\x8b");
 }
-static void tick(void*u){(void)u;if(busy)--busy;read_snapshot();}
+static void tick(void*u){
+ (void)u;if(busy)--busy;read_snapshot();
+ if(previous_pending){
+  if(!live||!capabilities[0]||!same(target,previous_target)){previous_pending=0;return;}
+  /* Retry only an enqueue rejected by the single-slot host queue. Once
+   * accepted, never replay it: the host consumes commands at most once. */
+  if(host->media_command(previous_target,"previous")==0){previous_pending=0;busy=3;}
+  else if(!--previous_pending)ui->text(status,"Please wait, then try again.");
+ }
+}
 static gadget_handle make(gadget_handle p,unsigned kind,const char*t,int x,int y,int w,int h,unsigned style,gadget_callback cb,void*u){gadget_handle o=ui->create(p,kind,t,cb,u);if(!o)return 0;if(ui->box(o,x,y,w,h)||ui->style(o,style))return 0;return o;}
 static gadget_handle label(gadget_handle p,const char*t,int x,int y,int w,int h,unsigned style){gadget_handle o=make(p,GADGET_UI_LABEL,t,x,y,w,h,style,0,0);ui->align(o,1);return o;}
 __attribute__((visibility("default"))) int gadget_app_entry(int argc,char**argv){
  if(argc!=2||!argv)return -1;host=(const gadget_host_api*)argv[0];gadget_app_lifecycle*app=(gadget_app_lifecycle*)argv[1];
  if(!host||host->struct_size<sizeof(*host)||host->major!=1||host->minor<12||!host->media_command||!host->media_image||!host->companion_channel_read||!host->json_string||!host->ui||!app||app->struct_size<sizeof(*app))return -1;
- ui=host->ui;app->major=1;app->minor=12;app->shutdown=shutdown;live=playing=busy=page=0;target[0]=art[0]=shown_art[0]=qr_url[0]=0;
+ ui=host->ui;app->major=1;app->minor=12;app->shutdown=shutdown;live=playing=busy=page=previous_pending=0;target[0]=art[0]=shown_art[0]=qr_url[0]=0;
  gadget_handle root=ui->create(0,GADGET_UI_ROOT,0,0,0);if(!root)return -1;
  gadget_handle header=make(root,GADGET_UI_CONTAINER,0,0,0,320,44,GADGET_STYLE_HEADER,0,0);make(header,GADGET_UI_BUTTON,0,0,0,44,44,GADGET_STYLE_BACK,close_app,0);label(header,"Media Remote",44,9,232,28,GADGET_STYLE_DEFAULT);
- source=label(root,"macOS Now Playing",50,83,220,24,GADGET_STYLE_ACCENT);
+ source=label(root,"System Now Playing",50,83,220,24,GADGET_STYLE_ACCENT);
  placeholder=label(root,"\xef\x80\x81",80,111,160,160,GADGET_STYLE_VALUE);
  cover=make(root,GADGET_UI_IMAGE,0,80,111,160,160,GADGET_STYLE_DEFAULT,0,0);ui->visible(cover,0);
  spinner=make(root,GADGET_UI_SPINNER,0,140,171,40,40,GADGET_STYLE_DEFAULT,0,0);ui->visible(spinner,0);

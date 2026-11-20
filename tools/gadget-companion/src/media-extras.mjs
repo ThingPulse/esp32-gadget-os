@@ -62,7 +62,7 @@ export class MediaExtras{
   const value={state:lyric?'ready':failed?'error':'unavailable',lines,plain,instrumental:lyric?.instrumental===true,about:[],url:'',aboutKind:''};
   // For unidentified browser media require a strict song match before looking
   // for background information: a YouTube channel is not necessarily an artist.
-  if(!lyric&&track.source==='macos')return value;
+  if(!lyric&&['macos','windows'].includes(track.source))return value;
   try{
    const q=new URLSearchParams({q:track.title+' '+track.artist,limit:'3'});
    const search=await this.json('https://en.wikipedia.org/w/rest.php/v1/search/page?'+q,signal);

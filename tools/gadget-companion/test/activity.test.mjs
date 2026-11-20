@@ -30,7 +30,7 @@ test('six-session wire limit prioritizes attention and expires silence without c
 test('hook setup preserves other settings, is idempotent, backs up, and removes only companion hooks',()=>temporary(async home=>{
  const path=join(home,'.claude','settings.json');await mkdir(join(home,'.claude'));
  await writeFile(path,JSON.stringify({theme:'dark',hooks:{Stop:[{hooks:[{type:'command',command:'my-other-hook'}]}]}}));
- const options={home,executable:'/Applications/My App.app/Contents/MacOS/App',script:"/tmp/test's helper.mjs",electron:true};
+ const options={platform:'darwin',home,executable:'/Applications/My App.app/Contents/MacOS/App',script:"/tmp/test's helper.mjs",electron:true};
  await configureActivity('claude',true,options);await configureActivity('claude',true,options);
  const c=JSON.parse(await readFile(path));assert.equal(c.theme,'dark');assert.equal(c.hooks.Stop.length,2);assert.equal(Object.keys(c.hooks).length,events.length);
  assert(c.hooks.Stop[1].hooks[0].command.includes('ELECTRON_RUN_AS_NODE=1'));

@@ -118,7 +118,7 @@ export class CompanionService extends EventEmitter {
           const response=await this.transport.request(state.address,snapshotRoute(check.body,'system-monitor','system','/v1/system'),{token:state.token,data,signal});
           if(generation!==this.generation)return;if(response.status!==200)throw new Error('Your Gadget could not accept the system update.');
           this.update({system:{state:'ready',message:'Sharing system stats every two seconds.'}});
-        }else this.update({system:{state:'unsupported',message:'System monitoring currently requires macOS.'}});
+        }else this.update({system:{state:'unsupported',message:'System monitoring currently requires macOS or Windows.'}});
       }else this.update({system:{state:'unsupported',message:'Update Gadget OS to enable System Monitor.'}});
       if((check.body.appChannels===1||check.body.activity===1)){
         let data;try{data=await this.activityCollector.sample();}catch{this.update({activity:{message:"Could not read local activity. Check companion folder permissions."}});}
@@ -144,5 +144,5 @@ export class CompanionService extends EventEmitter {
     }
     if(generation===this.generation)this.schedule(this.view.phase==='offline'?10000:2000);
   }
-  stop(){this.cancelWork();}
+  stop(){this.cancelWork();this.collector.close?.();}
 }

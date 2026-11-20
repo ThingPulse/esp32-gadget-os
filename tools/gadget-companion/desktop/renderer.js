@@ -6,6 +6,8 @@ async function act(name,value){
 }
 function render(s){
   const phase=s.phase;
+  $('codex-activity').disabled=$('claude-activity').disabled=s.platform==='win32';
+  if(s.platform==='win32')$('activity-help').textContent='Automatic agent activity hooks are not yet available on Windows.';
   const titles={setup:'A little closer to your computer.',searching:'Finding your Gadget…',choose:'Let’s connect your Gadget.',pairing:'One code. One connection.',connected:'Your Gadget is connected.',offline:'We’ll reconnect for you.',repair:'Let’s pair again.'};
   const labels={setup:'Setup required',searching:'Searching',choose:'Choose a Gadget',pairing:'Confirm code',connected:'Connected',offline:'Gadget offline',repair:'Pairing required'};
   $('heading').textContent=titles[phase]||titles.setup;$('message').textContent=s.message;
