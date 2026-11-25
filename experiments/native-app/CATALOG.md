@@ -155,7 +155,7 @@ Local commands (using the installed PlatformIO toolchain):
 
 ```sh
 python scripts/build-native-apps.py \
-  --toolchain ~/.platformio/packages/toolchain-xtensa-esp-elf/bin \
+  --toolchain .pio-core/packages/toolchain-xtensa-esp-elf/bin \
   --signing-key ~/.config/thingpulse/gadget-app-signing.pem \
   --output .pio/signed-apps
 python scripts/build-native-catalog.py --packages .pio/signed-apps --site .pio/app-site

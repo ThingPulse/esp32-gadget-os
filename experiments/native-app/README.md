@@ -75,15 +75,15 @@ source .venv-build/bin/activate
 pio run -e esp32-color-kit -e esp32-color-kit-pro
 
 # Use the installed toolchain used by the firmware build; adjust if your
-# PLATFORMIO_CORE_DIR differs from ~/.platformio.
+# PLATFORMIO_CORE_DIR overrides the project-local .pio-core directory.
 python3 experiments/native-app/build.py --chip esp32 \
-  --toolchain "$HOME/.platformio/packages/toolchain-xtensa-esp-elf/bin"
+  --toolchain ".pio-core/packages/toolchain-xtensa-esp-elf/bin"
 python3 experiments/native-app/build.py --chip esp32s3 \
-  --toolchain "$HOME/.platformio/packages/toolchain-xtensa-esp-elf/bin"
+  --toolchain ".pio-core/packages/toolchain-xtensa-esp-elf/bin"
 python3 experiments/native-app/build.py --chip esp32 --app iss \
-  --toolchain "$HOME/.platformio/packages/toolchain-xtensa-esp-elf/bin"
+  --toolchain ".pio-core/packages/toolchain-xtensa-esp-elf/bin"
 python3 experiments/native-app/build.py --chip esp32s3 --app iss \
-  --toolchain "$HOME/.platformio/packages/toolchain-xtensa-esp-elf/bin"
+  --toolchain ".pio-core/packages/toolchain-xtensa-esp-elf/bin"
 python3 scripts/test-native-app.py
 python3 scripts/test-native-app-cycles.py
 python3 scripts/test-native-install.py
@@ -114,7 +114,7 @@ After building enabled and disabled targets, audit the artifacts:
 
 ```sh
 python3 experiments/native-app/audit-builds.py \
-  --toolchain "$HOME/.platformio/packages/toolchain-xtensa-esp-elf/bin"
+  --toolchain ".pio-core/packages/toolchain-xtensa-esp-elf/bin"
 ```
 
 ## One-command app development

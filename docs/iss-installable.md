@@ -68,7 +68,7 @@ callbacks alive behind a firmware screen.
 python3 scripts/test-iss-installable.py
 python3 scripts/test-native-ui.py
 python3 experiments/native-app/build.py --app iss_tracker --chip esp32s3 \
-  --toolchain "$HOME/.platformio/packages/toolchain-xtensa-esp-elf/bin"
+  --toolchain ".pio-core/packages/toolchain-xtensa-esp-elf/bin"
 .venv-build/bin/python scripts/install-native-app.py --port /dev/cu.usbmodem101 \
   --package .pio/native-app-packages/esp32s3/iss-tracker.gapp
 ```

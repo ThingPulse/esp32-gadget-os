@@ -94,8 +94,26 @@ project's CLI explicitly:
 
 The ESP32 targets pin pioarduino **55.03.312-1**, using Arduino-ESP32 **3.3.12**
 and ESP-IDF **5.5.5**. Stock PlatformIO Core 6.1.x cannot build this platform.
-The platform downloads its toolchains and libraries on the first build and may
-also create or update the shared `~/.platformio/penv` tool environment.
+Each checkout keeps its toolchains, frameworks and tool Python environment in
+**`.pio-core/`**, configured by `core_dir` in `platformio.ini`. This prevents
+parallel projects (for example icon256/WLED) from replacing Gadget OS's compiler.
+The first build after this change downloads its own tools once; later builds reuse
+them. `.pio/` still contains build outputs and per-project libraries. Both are ignored
+by Git. Use the project CLI above; do not point standalone app builds at the shared
+`~/.platformio/packages` compiler. The documented app commands use `.pio-core`.
+
+An explicitly exported `PLATFORMIO_CORE_DIR`, `PLATFORMIO_PACKAGES_DIR` or
+`PLATFORMIO_PLATFORMS_DIR` overrides this isolation. Unset those variables in this
+project's terminal unless intentionally using another dedicated cache. After
+switching caches, clean the selected firmware target once before rebuilding:
+
+```bash
+.venv-build/bin/pio run -e esp32-color-kit -t clean
+.venv-build/bin/pio run -e esp32-color-kit
+```
+
+CI caches `.pio-core/` under a separate cache key. Existing shared tools are left
+untouched so other projects can continue using them.
 
 ## Native simulator
 

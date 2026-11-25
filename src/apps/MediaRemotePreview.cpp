@@ -40,9 +40,18 @@ int32_t setting_get(const char *k,char *v,uint32_t n){return closing?-1:native_a
 int32_t setting_set(const char *k,const char *v){return closing?-1:native_app::settings::set(k,v);}
 int32_t channel_read(const char *channel,char *out,uint32_t cap,uint32_t *age_ms){
  if(!channel||!age_ms)return -1;*age_ms=0;
+ if(!strcmp(channel,"lyrics")){
+  const char *lines[]={"The morning light is on the sea","A new day carries us away","We follow where the wind will lead","Beyond the hills and open fields","The evening paints the water gold","We take the long road home again","A quiet sky above the shore","Tomorrow brings another dawn"};
+  JsonDocument d;d["target"]="demo-tab";d["id"]="preview-lyrics";d["total"]=8;d["offset"]=0;d["count"]=8;
+  for(int i=0;i<8;i++){d["text"+std::to_string(i)]=lines[i];d["at"+std::to_string(i)]=i*1000;}
+  auto n=measureJson(d);if(n>=cap)return -1;serializeJson(d,out,cap);return n;
+ }
  if(!strcmp(channel,"details")){
-  const char *details=R"({"target":"demo-tab","state":"ready","kind":"synced","lyric0":"The morning light is on the sea","lyric1":"A new day carries us away","lyric2":"We follow where the wind will lead","about0":"North Coast is a fictional band used to preview the Media Remote screen.","about1":"This sample shows where a short song or artist introduction would appear.","about2":"Real information is fetched from Wikipedia when a matching article is found.","about_kind":"About the artist","url":"https://en.wikipedia.org/"})";
-  size_t size=strlen(details);if(size>=cap)return -1;memcpy(out,details,size+1);return size;
+  const char *details=R"({"target":"demo-tab","state":"ready","release_date":"1988-07-18","kind":"synced","lyrics_id":"preview-lyrics","lyrics_total":8,"lyrics_current":1,"lyric0":"The morning light is on the sea","lyric1":"A new day carries us away","lyric2":"We follow where the wind will lead","about0":"North Coast is a fictional band used to preview the Media Remote screen.","about1":"This sample shows where a short song or artist introduction would appear.","about2":"Real information is fetched from Wikipedia when a matching article is found.","about_kind":"About the artist","url":"https://en.wikipedia.org/"})";
+  JsonDocument d;deserializeJson(d,details);
+  if(const char *index=getenv("GADGET_MEDIA_LYRIC_INDEX"))d["lyrics_current"]=atoi(index);
+  if(getenv("GADGET_MEDIA_PLAIN_LYRICS")){d["kind"]="plain";d["lyrics_current"]=-1;}
+  size_t size=measureJson(d);if(size>=cap)return -1;serializeJson(d,out,cap);return size;
  }
  if(strcmp(channel,"playback"))return -1;
  std::string body=sample;const char *path=getenv("GADGET_MEDIA_SNAPSHOT");

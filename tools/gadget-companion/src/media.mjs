@@ -28,19 +28,24 @@ export class MediaBridge {
   if(check.status===404){this.onStatus('Update Gadget OS firmware for Media Remote.');return;}
   if(check.status!==200)throw Error('Media connection unavailable');
   const now=this.clock();let live=this.last&&now-this.last.received<6000;
-  if(this.boot!==check.body.boot){this.boot=check.body.boot;this.offset=0;}
+  if(this.boot!==check.body.boot){this.boot=check.body.boot;this.offset=0;this.lyricsOffset=undefined;}
   const command=check.body;
   if(command.id&&live&&command.target===this.last.target&&this.provider){try{await this.provider.send(command);this.error='';}catch(e){this.error=clean(e.message,70);}if(generation!==this.generation)return;}
   live=this.last&&this.clock()-this.last.received<6000;
   // One bounded chunk per poll keeps the firmware server responsive to commands.
   const deviceKey=state.id+token;
-  if(deviceKey!==this.sentDevice){this.sentDevice=deviceKey;this.offset=0;this.lastPublish=0;}
+  if(deviceKey!==this.sentDevice){this.sentDevice=deviceKey;this.offset=0;this.lastPublish=0;this.lyricsOffset=undefined;}
   if(live&&this.last.artwork&&this.offset<this.last.artwork.length){const artwork=this.last.artwork,artId=this.artId,offset=this.offset;const r=await request('/v1/media/artwork',{id:artId,offset,hex:artwork.subarray(offset,offset+800).toString('hex')});if(generation!==this.generation)return;if(artId===this.artId){if(r.status===200)this.offset+=800;else this.offset=0;}}
   if(this.clock()-this.lastPublish>=500){
    const stamp=this.clock(),s=this.last&&stamp-this.last.received<6000?this.last:null;
    const data=s?{schema:1,available:1,age:Math.floor((stamp-s.received)/1000),target:s.target,source:s.source,title:s.title,artist:s.artist,playing:s.playing?1:0,position:Math.floor(s.position),position_ms:s.position<0?-1:Math.round((s.position+(s.playing?(stamp-s.received)/1000:0))*1000),duration:Math.floor(s.duration),play:s.actions.includes('play')?1:0,pause:s.actions.includes('pause')?1:0,next:s.actions.includes('next')?1:0,previous:s.actions.includes('previous')?1:0,art:this.artId,art_loading:s.artworkLoading?1:0,error:this.error||''}:{schema:1,available:0,error:'Start playback on your computer.'};
    const r=await request('/v1/apps/media-remote/playback',data);if(generation!==this.generation)return;if(r.status!==200&&r.status!==429)throw Error('Media update rejected');this.lastPublish=stamp;
-   if(this.extras){const details=this.extras.snapshot(s,stamp);await request('/v1/apps/media-remote/details',details);}
+   if(this.extras){
+    const details=this.extras.snapshot(s,stamp);await request('/v1/apps/media-remote/details',details);if(generation!==this.generation)return;
+    if(this.lyricsKey!==s?.target+details.lyrics_id){this.lyricsKey=s?.target+details.lyrics_id;this.lyricsOffset=undefined;}
+    const chunk=this.extras.lyricsChunk?.(s,this.lyricsOffset,stamp);
+    if(chunk){const response=await request('/v1/apps/media-remote/lyrics',chunk);if(response.status===200)this.lyricsOffset=(chunk.offset+chunk.count)%chunk.total;}
+   }
   }
  }
  async loop(generation){while(this.enabled&&generation===this.generation){try{await this.step();}catch{this.offset=0;this.onStatus('Waiting for the paired Gadget.');}if(!this.enabled||generation!==this.generation)break;await new Promise(r=>{this.timer=setTimeout(r,this.last?.artwork&&this.offset<this.last.artwork.length?30:200);this.wake=r;});}}

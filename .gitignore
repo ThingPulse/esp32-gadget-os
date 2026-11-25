@@ -11,3 +11,6 @@ documents/user-guide/video/.build/
 
 # Python tooling bytecode
 __pycache__/
+
+# Project-local PlatformIO tools (independent of ~/.platformio)
+.pio-core/

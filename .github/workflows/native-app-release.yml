@@ -49,7 +49,7 @@ jobs:
           umask 077
           printf '%s\n' "$APP_SIGNING_PRIVATE_KEY" > "$key"
           unset APP_SIGNING_PRIVATE_KEY
-          python scripts/build-native-apps.py --toolchain "$HOME/.platformio/packages/toolchain-xtensa-esp-elf/bin" --signing-key "$key" --output .pio/native-app-packages
+          python scripts/build-native-apps.py --toolchain ".pio-core/packages/toolchain-xtensa-esp-elf/bin" --signing-key "$key" --output .pio/native-app-packages
       - name: Validate signatures and package parser
         run: |
           python scripts/test-native-app.py

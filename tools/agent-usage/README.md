@@ -62,9 +62,9 @@ Build the offline demo packages:
 
 ```sh
 python3 experiments/native-app/build.py --app agent_usage --usage-demo --version 0.5.0 \
-  --chip esp32 --toolchain "$HOME/.platformio/packages/toolchain-xtensa-esp-elf/bin"
+  --chip esp32 --toolchain ".pio-core/packages/toolchain-xtensa-esp-elf/bin"
 python3 experiments/native-app/build.py --app agent_usage --usage-demo --version 0.5.0 \
-  --chip esp32s3 --toolchain "$HOME/.platformio/packages/toolchain-xtensa-esp-elf/bin"
+  --chip esp32s3 --toolchain ".pio-core/packages/toolchain-xtensa-esp-elf/bin"
 ```
 
 | Device | Package |
@@ -180,7 +180,7 @@ with os.fdopen(os.open(state/'endpoint.txt', os.O_WRONLY|os.O_CREAT|os.O_TRUNC, 
 PY
 python3 experiments/native-app/build.py --app agent_usage --chip esp32s3 \
   --usage-url-file .pio/agent-usage/endpoint.txt \
-  --toolchain "$HOME/.platformio/packages/toolchain-xtensa-esp-elf/bin"
+  --toolchain ".pio-core/packages/toolchain-xtensa-esp-elf/bin"
 ```
 
 Use `--chip esp32` for Grande. Install via the same browser workflow. The URL is

@@ -27,3 +27,19 @@ test('playback preserves fractional timing and accounts for Companion residence 
  bridge.receive({...snapshot(),position:114.8});now+=650;await bridge.step();assert.equal(published.position_ms,115450);
  bridge.receive({...snapshot(),position:114.8,playing:false});now+=650;await bridge.step();assert.equal(published.position_ms,114800);
 });
+
+test('lyrics chunks retry rejection, cycle for late app openings and reset after device reboot',async()=>{
+ const {MediaExtras}=await import('../src/media-extras.mjs');
+ let now=10000,boot=1,reject=true;const chunks=[];
+ const extras=new MediaExtras({clock:()=>now});extras.observe=()=>{};extras.value={state:'ready',plain:Array.from({length:23},(_,i)=>`Demo line ${i}`)};
+ const service={state:{id:'device',token:'token',address:'local'},abort:new AbortController(),transport:{request:async(_a,path,{data})=>{
+  if(path.endsWith('/lyrics')){chunks.push(data);return {status:reject?429:200,body:{}};}
+  return {status:200,body:path.endsWith('/command')?{boot}:{}};
+ }}};
+ const bridge=new MediaBridge({service,provider:{},extras,clock:()=>now});bridge.enabled=true;
+ const step=async()=>{bridge.receive(snapshot());await bridge.step();now+=600;};
+ await step();reject=false;await step();await step();await step();await step();
+ assert.deepEqual(chunks.map(c=>c.offset),[0,0,10,20,0]);
+ boot++;await step();assert.equal(chunks.at(-1).offset,0);
+ assert(chunks.every(c=>c.target==='test-track'&&Buffer.byteLength(JSON.stringify(c))<=2048));
+});

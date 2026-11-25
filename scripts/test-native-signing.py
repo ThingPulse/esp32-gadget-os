@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise real firmware verification with disposable keys, never release secrets."""
 import hashlib,importlib.util,json,pathlib,struct,subprocess,sys,tempfile
+from pio_paths import toolchain_directory
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'experiments/native-app'))
 from package_tools import sign_package,public_key
@@ -8,7 +9,7 @@ spec=importlib.util.spec_from_file_location('catalog',ROOT/'scripts/build-native
 catalog=importlib.util.module_from_spec(spec);spec.loader.exec_module(catalog)
 with tempfile.TemporaryDirectory() as folder:
     temp=pathlib.Path(folder)
-    toolchain=pathlib.Path.home()/'.platformio/packages/toolchain-xtensa-esp-elf/bin'
+    toolchain=toolchain_directory()
     subprocess.run([sys.executable,str(ROOT/'experiments/native-app/build.py'),'--chip','esp32s3','--app','counter','--id','signing-probe','--toolchain',str(toolchain),'--output',str(temp/'unsigned')],check=True,stdout=subprocess.DEVNULL)
     unsigned=(temp/'unsigned/esp32s3/signing-probe.gapp').read_bytes()
     keys=[]

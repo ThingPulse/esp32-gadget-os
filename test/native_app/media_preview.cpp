@@ -57,6 +57,11 @@ int main(int argc,char**argv){
  unsetenv("GADGET_MEDIA_ARTWORK_STATE");clock_ms+=1100;lv_timer_handler();assert(lv_obj_has_flag(spinner,LV_OBJ_FLAG_HIDDEN));
  assert(find(lv_screen_active(),"Playing on your computer"));
  click("Lyrics");clock_ms+=250;lv_timer_handler();assert(find(lv_screen_active(),"A new day carries us away"));capture(argv[1],"media-remote-lyrics");
+ auto *line=find(lv_screen_active(),"A new day carries us away");assert(line);assert(lv_color_eq(lv_obj_get_style_text_color(line,LV_PART_MAIN),lv_color_hex(0x63e6be)));
+ setenv("GADGET_MEDIA_LYRIC_INDEX","5",1);for(unsigned i=0;i<10;i++){clock_ms+=250;lv_timer_handler();}capture(argv[1],"media-remote-lyrics-follow");
+ auto *later=find(lv_screen_active(),"We take the long road home again");assert(later);assert(lv_color_eq(lv_obj_get_style_text_color(later,LV_PART_MAIN),lv_color_hex(0x63e6be)));assert(lv_obj_get_scroll_y(lv_obj_get_parent(later))>0);
+ setenv("GADGET_MEDIA_PLAIN_LYRICS","1",1);clock_ms+=250;lv_timer_handler();assert(!lv_color_eq(lv_obj_get_style_text_color(later,LV_PART_MAIN),lv_color_hex(0x63e6be)));capture(argv[1],"media-remote-lyrics-plain");
+ unsetenv("GADGET_MEDIA_PLAIN_LYRICS");unsetenv("GADGET_MEDIA_LYRIC_INDEX");
  click("About");clock_ms+=250;lv_timer_handler();assert(find(lv_screen_active(),"About the artist"));capture(argv[1],"media-remote-about");
  click("Player");clock_ms+=250;lv_timer_handler();
  click(LV_SYMBOL_LEFT);clock_ms+=100;lv_timer_handler();

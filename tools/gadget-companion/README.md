@@ -78,11 +78,21 @@ On macOS, native media uses private APIs and may need an update after an OS chan
 how to test your player. Media is optional and off by default.
 
 Enable **Lyrics and song information** to use the new Lyrics and About tabs.
-This optional setting sends song metadata to LRCLIB and Wikipedia; it requires
+This optional setting sends song metadata to LRCLIB, Wikipedia and Wikidata; it requires
 no accounts or API keys. Lyrics are matched by title, artist, and duration, with
-synchronized lines highlighted when available. Unsynchronized lyrics currently
-show an excerpt. About shows a short song or artist introduction and a QR link
-to the Wikipedia article. Unidentified videos show an unavailable state.
+synchronized lines highlighted in a vertically scrolling list. Dragging pauses
+following; tap **Follow** to return to the current line. Untimed lyrics preserve
+line breaks and can be scrolled manually, with no pretend current-line highlight.
+The lookup also checks strictly matching timed versions when an album match has
+only plain text. Long songs have **Earlier / Later** sections of 64 display rows;
+auto-follow switches sections as needed. Up to 256 rows are cached on the device,
+with an explicit notice if truncated. Rows arrive in bounded, repeating chunks so
+opening the app or reconnecting does not require another online lookup. About shows a short song or artist introduction and a QR link
+to the Wikipedia article. A matched song article can also provide a structured
+release date from Wikidata, displayed beneath the artist on Player. Dates retain
+year/month/day precision and refer to the matched song, not necessarily the
+currently playing remaster or compilation. Missing dates are hidden. Artist-only
+matches and unidentified videos do not supply song dates.
 
 Playback timing now preserves milliseconds and advances between updates on the
 Gadget, with a 200 ms display refresh. This reduces rounding and polling lag;
@@ -196,7 +206,7 @@ For a developer installation before release:
 ```sh
 .venv-build/bin/pio run -e esp32-color-kit-pro
 python3 experiments/native-app/build.py --app agent_usage --version 0.5.0 \
-  --chip esp32s3 --toolchain "$HOME/.platformio/packages/toolchain-xtensa-esp-elf/bin"
+  --chip esp32s3 --toolchain ".pio-core/packages/toolchain-xtensa-esp-elf/bin"
 ```
 
 Flash that firmware using your normal workflow. Install the resulting

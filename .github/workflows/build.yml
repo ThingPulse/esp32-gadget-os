@@ -44,9 +44,9 @@ jobs:
       - name: Cache PlatformIO packages
         uses: actions/cache@v4
         with:
-          path: ~/.platformio
-          key: pio-${{ matrix.env }}-${{ hashFiles('platformio.ini', 'requirements-build.txt') }}
-          restore-keys: pio-${{ matrix.env }}-
+          path: .pio-core
+          key: pio-isolated-${{ matrix.env }}-${{ hashFiles('platformio.ini', 'requirements-build.txt') }}
+          restore-keys: pio-isolated-${{ matrix.env }}-
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -124,10 +124,10 @@ jobs:
         run: |
           for chip in esp32 esp32s3; do
             for app in counter iss iss_tracker; do
-              python experiments/native-app/build.py --chip "$chip" --app "$app" --toolchain "$HOME/.platformio/packages/toolchain-xtensa-esp-elf/bin"
+              python experiments/native-app/build.py --chip "$chip" --app "$app" --toolchain ".pio-core/packages/toolchain-xtensa-esp-elf/bin"
             done
-            python experiments/native-app/build.py --chip "$chip" --app agent_usage --toolchain "$HOME/.platformio/packages/toolchain-xtensa-esp-elf/bin"
-            python experiments/native-app/build.py --chip "$chip" --app system_monitor --toolchain "$HOME/.platformio/packages/toolchain-xtensa-esp-elf/bin"
+            python experiments/native-app/build.py --chip "$chip" --app agent_usage --toolchain ".pio-core/packages/toolchain-xtensa-esp-elf/bin"
+            python experiments/native-app/build.py --chip "$chip" --app system_monitor --toolchain ".pio-core/packages/toolchain-xtensa-esp-elf/bin"
           done
       - name: Validate packages, signatures, lifecycle and catalog
         run: |
