@@ -1228,7 +1228,8 @@ static void create_home_screen(void)
   create_weather_center_label(bar, "esp32-gadget-os", 0);
 
   create_time_status_label(bar, 8);
-  create_wifi_status_icon(bar, -8);
+  create_wifi_status_icon(bar, -38);
+  create_battery_status_icon(bar, -8);
 
   /* Horizontally snapping launcher pages. */
   lv_obj_t *pager = lv_obj_create(scr);

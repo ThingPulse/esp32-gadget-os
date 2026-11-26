@@ -1,4 +1,5 @@
 #include "ui/StatusIcons.h"
+#include "hal/BatteryReading.h"
 #include "ui/WeatherIconSet.h"
 
 #include "EventBus.h"
@@ -291,4 +292,44 @@ lv_obj_t *create_weather_center_label(lv_obj_t *parent, const char *fallback_tex
     lv_obj_add_event_cb(root, weather_center_deleted, LV_EVENT_DELETE, ctx);
     update_weather_center_label(ctx);
     return root;
+}
+
+namespace {
+void update_battery_icon(lv_obj_t *label)
+{
+    const battery::Reading reading = battery::read();
+    const char *symbol = LV_SYMBOL_BATTERY_EMPTY;
+    uint32_t color = 0x888888;
+    if (reading.valid) {
+        const float percent = reading.percent;
+        symbol = percent > 80 ? LV_SYMBOL_BATTERY_FULL :
+                 percent > 55 ? LV_SYMBOL_BATTERY_3 :
+                 percent > 30 ? LV_SYMBOL_BATTERY_2 :
+                 percent > 10 ? LV_SYMBOL_BATTERY_1 : LV_SYMBOL_BATTERY_EMPTY;
+        color = percent <= 10 ? 0xef5350 : percent <= 20 ? 0xd9a441 : 0xffffff;
+    }
+    // A question mark distinguishes unavailable data from a depleted battery.
+    lv_label_set_text(label, reading.valid ? symbol : LV_SYMBOL_BATTERY_EMPTY "?");
+    lv_obj_set_style_text_color(label, lv_color_hex(color), 0);
+}
+
+void battery_tick(lv_timer_t *timer)
+{
+    update_battery_icon(static_cast<lv_obj_t *>(lv_timer_get_user_data(timer)));
+}
+
+void battery_icon_deleted(lv_event_t *event)
+{
+    lv_timer_delete(static_cast<lv_timer_t *>(lv_event_get_user_data(event)));
+}
+} // namespace
+
+lv_obj_t *create_battery_status_icon(lv_obj_t *parent, lv_coord_t x_offset)
+{
+    lv_obj_t *label = lv_label_create(parent);
+    lv_obj_align(label, LV_ALIGN_RIGHT_MID, x_offset, 0);
+    lv_timer_t *timer = lv_timer_create(battery_tick, 10000, label);
+    lv_obj_add_event_cb(label, battery_icon_deleted, LV_EVENT_DELETE, timer);
+    update_battery_icon(label);
+    return label;
 }

@@ -8,7 +8,7 @@ Tap an app icon to open it. Use the arrow at the upper left to return to the pre
 
 ![Gadget OS home screen](documents/user-guide/screenshots/home.png)
 
-The status bar shows the current time, weather summary when available, and Wi-Fi status. While Gadget OS is trying to connect, the amber Wi-Fi symbol pulses. It becomes steady white when connected and steady gray when disconnected.
+The status bar shows the current time, weather summary when available, and Wi-Fi status. The launcher also shows a battery icon, refreshed every ten seconds: white normally, amber at 20% or below, and red at 10% or below. A gray battery with a question mark means the reading is unavailable (including in the desktop simulator). Grande estimates the level from battery voltage; Pro uses its MAX17048 fuel gauge. The icon does not indicate charging, and a voltage reading alone cannot reliably detect a disconnected battery while USB is powering the charger. While Gadget OS is trying to connect, the amber Wi-Fi symbol pulses. It becomes steady white when connected and steady gray when disconnected.
 
 The home screen has two pages. Open **Add apps** on the first page to browse and install apps. Swipe horizontally to **Installed apps** to open them. To remove an app, open **Add apps → Installed apps**, select it, and confirm **Remove**. The desktop simulator uses the same screens with offline simulated installations.
 
