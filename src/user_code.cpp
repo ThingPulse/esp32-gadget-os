@@ -789,19 +789,6 @@ static void native_push_touch(lv_coord_t x, lv_coord_t y, bool pressed)
 }
 #endif
 
-static uint32_t splash_now_ms()
-{
-#if defined(ARDUINO)
-  return (uint32_t)millis();
-#elif defined(SDL_h_)
-  return SDL_GetTicks();
-#elif defined(ESP_PLATFORM)
-  return (uint32_t)(esp_timer_get_time() / 1000ULL);
-#else
-  return 0;
-#endif
-}
-
 static lv_obj_t *create_splash_screen(const char *version_string)
 {
   lv_obj_t *splash = lv_obj_create(nullptr);
@@ -829,25 +816,25 @@ static lv_obj_t *create_splash_screen(const char *version_string)
   return splash;
 }
 
-static void show_splash_screen(uint32_t duration_ms)
+static void update_startup_status(lv_obj_t *label, const char *message)
 {
-  lv_obj_t *splash = create_splash_screen(GADGET_OS_VERSION);
-  lv_screen_load(splash);
-  lv_refr_now(nullptr);
+  lv_label_set_text(label, message);
+  // Service initialization is synchronous: paint the current step before it
+  // starts, without running input or application timers during partial setup.
+  lv_refr_now(disp);
+  UI_TRACE("Boot", "%s", message);
+}
 
-  const uint32_t started_ms = splash_now_ms();
-  while ((uint32_t)(splash_now_ms() - started_ms) < duration_ms) {
-    lv_timer_handler();
-#if defined(SDL_h_)
-    SDL_Delay(5);
-#elif defined(ARDUINO)
-    delay(5);
-#endif
-  }
-
-  lv_obj_t *home = lv_obj_create(nullptr);
-  lv_screen_load(home);
-  lv_obj_delete(splash);
+static void startup_service_progress(const char *name, void *user_data)
+{
+  const char *message = "Preparing apps...";
+  if (!std::strcmp(name, "FileSystem")) message = "Opening storage...";
+  else if (!std::strcmp(name, "ConfigStore")) message = "Loading settings...";
+  else if (!std::strcmp(name, "WiFi")) message = "Starting Wi-Fi...";
+  else if (!std::strcmp(name, "Time")) message = "Setting up the clock...";
+  else if (!std::strcmp(name, "Weather")) message = "Loading weather...";
+  else if (!std::strcmp(name, "Update")) message = "Preparing updates...";
+  update_startup_status(static_cast<lv_obj_t *>(user_data), message);
 }
 
 struct FlushPerfStats {
@@ -1409,11 +1396,8 @@ void setup(void)
   const esp_err_t bt_release = esp_bt_controller_mem_release(ESP_BT_MODE_BTDM);
   UI_TRACE("Boot", "BLE memory release result=%d", (int)bt_release);
 #endif
-  i18n::init();
-  ServiceRegistry::instance().begin_all();
-
+  // Bring up the display before filesystem access and service initialization.
   lcd.init();
-  apply_display_preferences();
   lv_init();
 
   disp = lv_display_create(lcd.width(), lcd.height());
@@ -1489,9 +1473,11 @@ void setup(void)
   lv_display_set_buffers(disp, draw_buf, nullptr, draw_buf_size,
                          LV_DISPLAY_RENDER_MODE_PARTIAL);
 
-  // The performance monitor is created by LVGL with the display. Apply the
-  // persisted visibility preference now that the display and buffer exist.
-  apply_display_preferences();
+  // Keep the early splash free of the performance overlay until preferences
+  // have been loaded.
+#if LV_USE_PERF_MONITOR
+  lv_sysmon_hide_performance(disp);
+#endif
 
 #if defined(LV_TICK_CUSTOM) && LV_TICK_CUSTOM
   lv_tick_set_cb(get_tick_ms);
@@ -1503,14 +1489,33 @@ void setup(void)
   lv_indev_set_read_cb(touch, touch_read);
 #endif
 
+  lv_obj_t *initial_screen = lv_screen_active();
+  lv_obj_t *splash = create_splash_screen(GADGET_OS_VERSION);
+  lv_obj_t *startup_status = lv_label_create(splash);
+  lv_obj_set_width(startup_status, lv_pct(90));
+  lv_obj_set_style_text_align(startup_status, LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_set_style_text_color(startup_status, lv_color_hex(0xb7bdd7), 0);
+  lv_obj_align(startup_status, LV_ALIGN_BOTTOM_MID, 0, -52);
+  lv_screen_load(splash);
+  lv_obj_delete(initial_screen);
+  update_startup_status(startup_status, "Loading settings...");
+  i18n::init();
+  apply_display_preferences();
+  ServiceRegistry::instance().begin_all(startup_service_progress, startup_status);
+  update_startup_status(startup_status, "Opening launcher...");
+
   UiSessionState::begin();
   EventBus::instance().subscribe(EventType::UpdateAvailable, update_service_event, nullptr);
 #if defined(SDL_h_)
   if (const char *documentation_route = std::getenv("GADGET_OS_DOC_ROUTE"))
     UiSessionState::set_route(documentation_route);
 #endif
-  show_splash_screen(1000);
+  // Build the launcher off-screen, then replace the splash without a fixed wait.
+  lv_obj_t *launcher = lv_obj_create(nullptr);
+  lv_screen_load(launcher);
   create_home_screen();
+  lv_obj_delete(splash);
+  lv_refr_now(disp);
   show_update_installed_dialog();
 #if defined(SDL_h_)
   native_load_tutorial();

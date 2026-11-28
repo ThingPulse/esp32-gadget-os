@@ -17,7 +17,8 @@ public:
     void register_service(SystemService *svc);
     // Calls begin() on every registered service in registration order.
     // Returns false if any service fails to start.
-    bool begin_all();
+    using StartupProgress = void (*)(const char *service_name, void *user_data);
+    bool begin_all(StartupProgress progress = nullptr, void *user_data = nullptr);
     void loop_all();
     // Look up a service by name. Returns nullptr if not found.
     SystemService *get(const char *name) const;

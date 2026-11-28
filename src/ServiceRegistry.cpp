@@ -13,11 +13,13 @@ void ServiceRegistry::register_service(SystemService *svc)
         _services[_count++] = svc;
 }
 
-bool ServiceRegistry::begin_all()
+bool ServiceRegistry::begin_all(StartupProgress progress, void *user_data)
 {
     bool ok = true;
-    for (int i = 0; i < _count; ++i)
+    for (int i = 0; i < _count; ++i) {
+        if (progress) progress(_services[i]->name(), user_data);
         if (!_services[i]->begin()) ok = false;
+    }
     return ok;
 }
 

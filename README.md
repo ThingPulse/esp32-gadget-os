@@ -427,3 +427,39 @@ Each report contains the product (`gadget-os`), a random UUID v4 installation ID
 The installation ID is stored once in ESP32 NVS, namespace `gadget-devices`, key `installation`. It survives reboots, OTA and filesystem replacement. A full flash/NVS erase creates a new identity; clearing only filesystem settings does not. If identity persistence fails, reporting is deferred rather than sending transient IDs that would inflate device counts.
 
 Run the deterministic scheduling/UUID tests with `python3 scripts/test-device-management.py`. Hardware network and TLS outage behavior should also be checked on a device before release.
+
+### Pro IPv6/SLAAC diagnostic
+
+Two standalone diagnostic targets use the same Arduino/ESP-IDF stack as Gadget OS:
+
+```sh
+pio run -e esp32-color-kit-pro-ipv6-test
+pio run -e esp32-color-kit-pro-ipv6-only-test
+```
+
+The first allows IPv4 and IPv6. The second creates an ESP-IDF Wi-Fi interface without the DHCPv4 client flag
+and leaves IPv4 unassigned, testing an IPv6-only device on an otherwise dual-stack
+router. Neither changes router settings. Both read `/config/wifi.json` from the
+existing filesystem without formatting it, saving credentials, or printing the
+Wi-Fi password.
+
+These targets temporarily replace Gadget OS, have no display UI, and do not run
+its apps. Back up the installed firmware before flashing; retain the existing
+partition layout and filesystem, and restore the original firmware afterward.
+Close other serial monitors before backing up, uploading, or capturing output.
+
+At 115200 baud, status is printed every ten seconds. Send `s` for status and `p`
+to test an IPv6 TCP connection to `[2606:4700:4700::1111]:443`, then resolve `one.one.one.one` to IPv6 and
+connect to port 443. The first probe isolates routing from DNS. The second uses
+DNS learned from the network; no fallback DNS server is injected. Both force
+`AF_INET6` and cannot fall back to IPv4. These are TCP tests, not TLS/HTTP tests.
+
+For the IPv6-only target, confirm IPv4 remains `0.0.0.0`, `DHCPv4_enabled=0`, a
+non-link-local IPv6 address appears, and both probes pass. A link-local address
+alone does not establish SLAAC internet connectivity. Wait at least a minute
+for router advertisements before interpreting missing addresses. Failure of an
+external probe can also reflect upstream filtering or endpoint availability.
+
+Passing proves the board/SDK and tested network path can work without an IPv4
+address. It does not validate Gadget OS's existing connection checks, app
+services, HTTPS, reconnect behavior, or a router with IPv4 entirely disabled.
