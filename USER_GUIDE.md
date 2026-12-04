@@ -8,7 +8,7 @@ Tap an app icon to open it. Use the arrow at the upper left to return to the pre
 
 ![Gadget OS home screen](documents/user-guide/screenshots/home.png)
 
-The status bar shows the current time, weather summary when available, and Wi-Fi status. The launcher also shows a battery icon, refreshed every ten seconds: white normally, amber at 20% or below, and red at 10% or below. A gray battery with a question mark means the reading is unavailable (including in the desktop simulator). Grande estimates the level from battery voltage; Pro uses its MAX17048 fuel gauge. The icon does not indicate charging, and a voltage reading alone cannot reliably detect a disconnected battery while USB is powering the charger. While Gadget OS is trying to connect, the amber Wi-Fi symbol pulses. It becomes steady white when connected and steady gray when disconnected.
+The status bar shows the current time, weather summary when available, and Wi-Fi status. The launcher also shows a battery icon, refreshed every ten seconds: white normally, amber at 20% or below, and red at 10% or below. A gray battery with a question mark means the reading is unavailable (including in the desktop simulator). Grande estimates the level from battery voltage; Pro uses its MAX17048 fuel gauge. On Pro v3, a green battery with a lightning bolt means charging; a blue battery with a USB symbol means USB power is available without active charging. Earlier boards do not report charging. A voltage reading alone cannot reliably detect a disconnected battery while USB is powering the charger. While Gadget OS is trying to connect, the amber Wi-Fi symbol pulses. It becomes steady white when connected and steady gray when disconnected.
 
 The home screen has two pages. Open **Add apps** on the first page to browse and install apps. Swipe horizontally to **Installed apps** to open them. To remove an app, open **Add apps → Installed apps**, select it, and confirm **Remove**. The desktop simulator uses the same screens with offline simulated installations.
 
@@ -541,3 +541,42 @@ versions. Later additions to their data payloads can be delivered as companion
 and app updates without a firmware update. Older installed app versions continue
 to work on the new firmware. See [companion data channels](docs/companion-channels.md)
 for the transport contract and compatibility details.
+
+### Battery and power saving
+
+Open **Settings → System → Battery & power** for live battery readings (updated
+about every five seconds). Grande shows battery voltage, divider output voltage,
+and an approximate charge level. Pro adds the MAX17048's estimated level-change
+rate, hibernation state, alert settings, recorded alerts, and gauge version/ID.
+Recorded alerts can reflect earlier events. Pro v3 additionally reports USB-C
+power and charger state using the BQ25619; older boards do not. None reports
+measured current, temperature, capacity, or remaining runtime. USB detection
+means usable power, not merely an attached cable.
+
+On Pro v3, hold the QON switch direction for up to 12 seconds to perform a
+hardware power reset. Firmware enables this with USB attached as well. The
+power page reports whether that configuration is active. The GPIO1 sleep/wake
+switch contact is separate from QON; a short QON press does not reset.
+
+On Pro, **Battery details** also shows raw MAX17048 register words as
+`address: separate / burst` (hexadecimal), plus the uncapped gauge percentage.
+`ERR` means that transaction failed. Normal readings now use separate two-byte
+register reads; the previous burst reads run only on this page for comparison.
+The samples are sequential, so changing voltage/SOC values may differ slightly.
+The same diagnostics are printed over USB serial with a `[Battery]` prefix every
+five seconds while the page is active. No gauge reset or configuration write is
+performed. An unexpected version produces a warning; successful I2C transactions
+alone do not prove that the returned values are reliable.
+
+Power saving is off by default. Enable it to select an inactivity timeout before
+dimming, the dimmed brightness, and an **additional** delay after dimming before
+deep sleep. Choose **Never** for sleep to use dimming alone. Dimmed brightness
+never exceeds normal display brightness. The first touch restores brightness
+without activating a control. Changes save automatically and reset the idle timer.
+Timers also apply while USB is connected, including on Pro v3.
+Firmware updates and app installations prevent automatic sleep.
+
+Deep sleep disconnects Wi-Fi and loses unsaved app state. On Pro, pull the power
+switch down to wake. On Grande, press Reset or power-cycle the device; touchscreen
+wake is intentionally disabled. Wake boots Gadget OS normally. The desktop
+simulator does not enter hardware deep sleep.

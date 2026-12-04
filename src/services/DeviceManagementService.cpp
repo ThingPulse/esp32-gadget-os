@@ -20,7 +20,9 @@
 
 namespace {
 constexpr char Endpoint[] = "https://devices.thingpulse.com/api/v1/check-in";
-#if defined(COLOR_KIT_PRO)
+#if defined(COLOR_KIT_PRO_V3)
+constexpr char Hardware[] = "color-kit-pro-v3";
+#elif defined(COLOR_KIT_PRO)
 constexpr char Hardware[] = "color-kit-pro";
 #else
 constexpr char Hardware[] = "color-kit-grande";

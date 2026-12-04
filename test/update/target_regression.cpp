@@ -7,9 +7,13 @@ int main() {
     JsonDocument manifest;
     assert(!deserializeJson(manifest, R"({"targets":{
         "esp32-color-kit":{"url":"grande.bin","size":123},
-        "esp32-color-kit-pro":{"url":"pro.bin","size":456}
+        "esp32-color-kit-pro":{"url":"pro.bin","size":456},
+        "esp32-color-kit-pro-v3":{"url":"pro-v3.bin","size":789}
     }})"));
-#if defined(COLOR_KIT_PRO) && COLOR_KIT_PRO
+#if defined(COLOR_KIT_PRO_V3) && COLOR_KIT_PRO_V3
+    const char *expected="esp32-color-kit-pro-v3", *other="esp32-color-kit-pro", *file="pro-v3.bin";
+    const int size=789;
+#elif defined(COLOR_KIT_PRO) && COLOR_KIT_PRO
     const char *expected="esp32-color-kit-pro", *other="esp32-color-kit", *file="pro.bin";
     const int size=456;
 #else

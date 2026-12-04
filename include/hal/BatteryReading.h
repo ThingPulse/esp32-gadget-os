@@ -47,4 +47,20 @@ inline Reading from_max17048(uint16_t vcell, uint16_t soc)
 
 // Called on the UI thread after display/touch initialization.
 Reading read();
+constexpr uint8_t gauge_registers[] = {0x02, 0x04, 0x06, 0x08, 0x0a, 0x0c, 0x14, 0x16, 0x18, 0x1a};
+struct Details {
+    Reading reading;
+    uint16_t raw[10]{}, burst[10]{};
+    uint16_t raw_valid = 0, burst_valid = 0;
+    bool gauge = false;
+    bool diagnostics_valid = false;
+    float divider_voltage = 0;
+    float rate = 0; // Signed percentage points per hour, not current.
+    uint16_t mode = 0, version = 0, config = 0, status = 0;
+    uint16_t hibernate = 0, voltage_alert = 0, reset_id = 0;
+};
+inline float charge_rate(uint16_t raw) {
+    return (raw & 0x8000 ? int(raw) - 65536 : int(raw)) * 0.208f;
+}
+Details read_details();
 } // namespace battery

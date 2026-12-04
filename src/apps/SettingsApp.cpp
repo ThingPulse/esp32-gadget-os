@@ -17,6 +17,7 @@
 #include "ui/UiNav.h"
 #include "ui/UiSessionState.h"
 #include "ui/StatusIcons.h"
+#include "ui/PowerSettings.h"
 #include "ui/UiTrace.h"
 #include "ui/DisplayPreferences.h"
 #include "ui/TouchKeyboard.h"
@@ -303,6 +304,12 @@ static void open_system_screen(lv_event_t *e)
   lv_obj_set_style_pad_row(content, 8, 0);
   lv_obj_set_layout(content, LV_LAYOUT_FLEX);
   lv_obj_set_flex_flow(content, LV_FLEX_FLOW_COLUMN);
+
+  auto *power = lv_button_create(content); lv_obj_set_size(power, lv_pct(100), 48);
+  auto *power_label = lv_label_create(power); lv_label_set_text(power_label, i18n::tr("Battery & power")); lv_obj_center(power_label);
+  lv_obj_add_event_cb(power, [](lv_event_t *e) {
+    open_power_settings(static_cast<lv_obj_t *>(lv_event_get_user_data(e)));
+  }, LV_EVENT_CLICKED, scr);
 
   add_system_info_row(content, i18n::tr("Gadget OS version"), GADGET_OS_VERSION);
   add_system_info_row(content, i18n::tr("Build"), __DATE__ " " __TIME__);

@@ -6,6 +6,16 @@
 #include <driver/i2c.h>
 #include "settings.h"
 
+#if defined(COLOR_KIT_PRO_V3)
+// Fail at build time if inherited legacy pins leak into the N16R8 target.
+static_assert(PIN_TFT_WR == 4 && PIN_TFT_RS == 43 && PIN_TFT_CS == 44,
+              "Pro v3 must not use octal PSRAM pins for the display");
+static_assert(PIN_TFT_TE == 5 && PIN_FUELGAGE_INT == -1 && PIN_TACTILE_BUTTON3 == -1,
+              "Pro v3 GPIO4/5 are display signals, not legacy button/alert inputs");
+static_assert(PIN_POWER_SWITCH_ACTIVE_LEVEL == 0,
+              "Pro v3 schematic uses a pull-up and switch to ground");
+#endif
+
 class ColorKitPro : public lgfx::LGFX_Device
 {
   static constexpr int I2C_PORT_NUM = I2C_NUM_0;

@@ -354,6 +354,7 @@ void create_tile(lv_obj_t *grid){
     lv_obj_add_event_cb(tile,[](lv_event_t*){if(native_launcher_is_active()&&!native_app::busy())requested=true;},LV_EVENT_CLICKED,nullptr);
 }
 bool active(){return requested||visible;}
+bool installing(){return transfer != nullptr;}
 void close(){if(active())closing=true;}
 void poll(){
     if(requested)show();

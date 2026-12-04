@@ -1,3 +1,4 @@
+#include "hal/ChargerStatus.h"
 #include "ui/StatusIcons.h"
 #include "hal/BatteryReading.h"
 #include "ui/WeatherIconSet.h"
@@ -309,7 +310,13 @@ void update_battery_icon(lv_obj_t *label)
         color = percent <= 10 ? 0xef5350 : percent <= 20 ? 0xd9a441 : 0xffffff;
     }
     // A question mark distinguishes unavailable data from a depleted battery.
-    lv_label_set_text(label, reading.valid ? symbol : LV_SYMBOL_BATTERY_EMPTY "?");
+    const auto power = charger::read();
+    const char *battery_symbol = reading.valid ? symbol : LV_SYMBOL_BATTERY_EMPTY "?";
+    if (power.valid && power.usb_power) {
+        lv_label_set_text_fmt(label, "%s%s", battery_symbol,
+                              power.charging ? LV_SYMBOL_CHARGE : LV_SYMBOL_USB);
+        color = power.charging ? 0x66bb6a : 0x64b5f6;
+    } else lv_label_set_text(label, battery_symbol);
     lv_obj_set_style_text_color(label, lv_color_hex(color), 0);
 }
 

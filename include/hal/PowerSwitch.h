@@ -1,7 +1,8 @@
 #pragma once
 #include <cstdint>
 
-// Active-high momentary switch. Require an initial stable release, then a
+// Logical pressed/released input (caller normalizes GPIO polarity).
+// Require an initial stable release, then a
 // debounced press/release cycle. In particular, ignore a held wake-up gesture.
 class PowerSwitch {
  public:

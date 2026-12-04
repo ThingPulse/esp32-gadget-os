@@ -1,4 +1,6 @@
 #include "ui/LauncherOrder.h"
+#include "hal/PowerSaving.h"
+#include "hal/ChargerStatus.h"
 #include "experimental/NativeApp.h"
 #include "experimental/NativeStore.h"
 #include "experimental/NativeAppStore.h"
@@ -101,6 +103,14 @@ static LGFX lcd(320, 480, 2);
 #include <BLEDevice.h>
 static ColorKitPro lcd;
 static PowerSwitch pro_power_switch;
+#ifndef PIN_POWER_SWITCH_ACTIVE_LEVEL
+#define PIN_POWER_SWITCH_ACTIVE_LEVEL HIGH
+#endif
+static bool pro_power_pressed()
+{
+  return digitalRead(PIN_TACTILE_BUTTON1) == PIN_POWER_SWITCH_ACTIVE_LEVEL;
+}
+
 
 static void pro_power_begin()
 {
@@ -109,13 +119,12 @@ static void pro_power_begin()
   for (int pin : {PIN_TFT_LED, PIN_TFT_CS, PIN_TFT_RS, PIN_TFT_RESET, PIN_BUZZER})
     gpio_hold_dis(static_cast<gpio_num_t>(pin));
   rtc_gpio_deinit(static_cast<gpio_num_t>(PIN_TACTILE_BUTTON1));
-  pinMode(PIN_TACTILE_BUTTON1, INPUT); // External 10k pulldown; no internal pullup.
-  pro_power_switch.update(digitalRead(PIN_TACTILE_BUTTON1) == HIGH, millis());
+  pinMode(PIN_TACTILE_BUTTON1, INPUT); // External bias resistor; polarity depends on board revision.
+  pro_power_switch.update(pro_power_pressed(), millis());
 }
 
-static void pro_power_poll()
+static void pro_enter_sleep()
 {
-  if (!pro_power_switch.update(digitalRead(PIN_TACTILE_BUTTON1) == HIGH, millis())) return;
   const auto state = UpdateService::instance().state();
   if (state == UpdateService::State::Downloading || state == UpdateService::State::ReadyToReboot) {
     UI_TRACE("Power", "Ignoring sleep gesture during firmware installation");
@@ -123,13 +132,14 @@ static void pro_power_poll()
   }
   const gpio_num_t wake_pin = static_cast<gpio_num_t>(PIN_TACTILE_BUTTON1);
   const esp_err_t err = esp_sleep_enable_ext1_wakeup_io(
-      1ULL << PIN_TACTILE_BUTTON1, ESP_EXT1_WAKEUP_ANY_HIGH);
+      1ULL << PIN_TACTILE_BUTTON1,
+      PIN_POWER_SWITCH_ACTIVE_LEVEL == HIGH ? ESP_EXT1_WAKEUP_ANY_HIGH : ESP_EXT1_WAKEUP_ANY_LOW);
   if (err != ESP_OK) {
     UI_TRACE("Power", "Cannot configure switch wake-up: %d", int(err));
     return;
   }
   rtc_gpio_pullup_dis(wake_pin);
-  rtc_gpio_pulldown_dis(wake_pin); // The board supplies the pulldown in sleep too.
+  rtc_gpio_pulldown_dis(wake_pin); // The board supplies the bias resistor in sleep too.
   UI_TRACE("Power", "Entering deep sleep; pull down again to wake");
   lcd.waitDMA();
   lcd.sleep();
@@ -147,9 +157,21 @@ static void pro_power_poll()
   AppUsage::flush();
   esp_deep_sleep_start();
 }
+static void pro_power_poll()
+{
+  if (pro_power_switch.update(pro_power_pressed(), millis())) pro_enter_sleep();
+}
 #else
+#include <esp_sleep.h>
+#include <esp_wifi.h>
+#include <driver/rtc_io.h>
 #include <ColorKitGrande.h>
 static ColorKitGrande lcd;
+static void grande_power_begin()
+{
+  gpio_deep_sleep_hold_dis();
+  for (int pin : {TFT_BL, TFT_CS, TFT_RST}) gpio_hold_dis(static_cast<gpio_num_t>(pin));
+}
 #endif
 #elif defined(ESP_PLATFORM) && !defined(ARDUINO)
 #include <esp_timer.h>
@@ -158,6 +180,9 @@ static LGFX lcd;
 static LGFX lcd;
 #endif
 
+static bool power_dimmed = false;
+static bool consume_wake_touch = false;
+static unsigned normal_brightness = 100;
 static lv_display_t *disp;
 // Keep native smooth while reducing ESP32 DRAM pressure.
 static uint8_t *draw_buf = nullptr;
@@ -940,8 +965,68 @@ void apply_display_preferences(void)
   }
 
 #if defined(ARDUINO) && defined(ESP_PLATFORM)
-  const uint8_t level = (uint8_t)((brightness_percent * 255) / 100);
+  normal_brightness = brightness_percent;
+  const unsigned effective = power_dimmed ? std::min(normal_brightness, power_saving::preferences().dim_percent) : normal_brightness;
+  const uint8_t level = (uint8_t)((effective * 255) / 100);
   lcd.setBrightness(level);
+#endif
+}
+
+void power_saving::settings_changed()
+{
+  power_dimmed = false;
+  if (disp) lv_display_trigger_activity(disp);
+#if defined(ARDUINO) && defined(ESP_PLATFORM)
+  lcd.setBrightness(normal_brightness * 255 / 100);
+#endif
+}
+
+static void power_saving_poll()
+{
+  const auto state = UpdateService::instance().state();
+  bool inhibited = state == UpdateService::State::Downloading || state == UpdateService::State::ReadyToReboot;
+#if GADGET_OS_NATIVE_APP_LOADER || GADGET_OS_APP_STORE_SIMULATOR
+  inhibited = inhibited || native_app::app_store::installing() || native_app::app_store::active();
+#if defined(ARDUINO)
+  inhibited = inhibited || native_app::store::managing();
+#endif
+#endif
+  // Start a fresh inactivity interval after protected operations finish.
+  if (inhibited) lv_display_trigger_activity(disp);
+  const auto stage = power_saving::stage(power_saving::preferences(), lv_display_get_inactive_time(disp), inhibited);
+  bool dim = stage != power_saving::Stage::Awake;
+  if (dim != power_dimmed) {
+    power_dimmed = dim;
+#if defined(ARDUINO) && defined(ESP_PLATFORM)
+    unsigned brightness = dim ? std::min(normal_brightness, power_saving::preferences().dim_percent) : normal_brightness;
+    lcd.setBrightness(brightness * 255 / 100);
+#endif
+  }
+  if (stage != power_saving::Stage::Sleep) return;
+#if defined(ARDUINO) && defined(ESP_PLATFORM)
+#if defined(COLOR_KIT_PRO)
+  // Do not immediately wake again if the physical switch is being held.
+  if (pro_power_pressed()) { power_saving::settings_changed(); return; }
+  pro_enter_sleep();
+  // A wake-source error must not cause a tight retry loop.
+  power_saving::settings_changed();
+#else
+  // Grande intentionally wakes by reset/power cycle; keep no touch wake source.
+  AppUsage::stop(); AppUsage::flush();
+  lcd.waitDMA(); lcd.sleep();
+  ledcDetach(TFT_BL);
+  for (int pin : {TFT_BL, TFT_CS, TFT_RST}) {
+    pinMode(pin, OUTPUT); digitalWrite(pin, pin == TFT_BL ? LOW : HIGH);
+    gpio_hold_en(static_cast<gpio_num_t>(pin));
+  }
+  gpio_deep_sleep_hold_en();
+  esp_wifi_stop();
+  esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
+  esp_deep_sleep_start();
+#endif
+#else
+  // Desktop has no hardware sleep. Keep the simulated app responsive.
+  power_saving::settings_changed();
 #endif
 }
 
@@ -1076,6 +1161,15 @@ static void touch_read(lv_indev_t *indev, lv_indev_data_t *data)
 #endif
   }
 
+  if (pressed && power_dimmed) {
+    consume_wake_touch = true;
+    power_saving::settings_changed();
+  }
+  if (consume_wake_touch) {
+    lv_display_trigger_activity(disp);
+    if (!pressed) consume_wake_touch = false;
+    pressed = false;
+  }
   if (pressed) {
     last_x = tp.x;
     last_y = tp.y;
@@ -1215,7 +1309,7 @@ static void create_home_screen(void)
   create_weather_center_label(bar, "esp32-gadget-os", 0);
 
   create_time_status_label(bar, 8);
-  create_wifi_status_icon(bar, -38);
+  create_wifi_status_icon(bar, -60);
   create_battery_status_icon(bar, -8);
 
   /* Horizontally snapping launcher pages. */
@@ -1383,6 +1477,8 @@ void setup(void)
 #endif
 #if defined(COLOR_KIT_PRO) && defined(ARDUINO) && defined(ESP_PLATFORM)
   pro_power_begin();
+#elif defined(ARDUINO) && defined(ESP_PLATFORM)
+  grande_power_begin();
 #endif
   UI_TRACE("Boot", "setup start");
 #if defined(ARDUINO) && defined(ESP_PLATFORM)
@@ -1398,6 +1494,7 @@ void setup(void)
 #endif
   // Bring up the display before filesystem access and service initialization.
   lcd.init();
+  charger::begin();
   lv_init();
 
   disp = lv_display_create(lcd.width(), lcd.height());
@@ -1500,6 +1597,7 @@ void setup(void)
   lv_obj_delete(initial_screen);
   update_startup_status(startup_status, "Loading settings...");
   i18n::init();
+  power_saving::load();
   apply_display_preferences();
   ServiceRegistry::instance().begin_all(startup_service_progress, startup_status);
   update_startup_status(startup_status, "Opening launcher...");
@@ -1523,6 +1621,7 @@ void setup(void)
 
   // Defer route restoration until first loop so home screen is fully ready
   restore_route_pending = true;
+  lv_display_trigger_activity(disp);
   UI_TRACE("Boot", "setup done restore_route_pending=1");
 #if defined(GADGET_OS_OTA_ENABLED) && GADGET_OS_OTA_ENABLED
   // If rollback support is enabled in the bootloader, reaching a complete UI
@@ -1588,6 +1687,7 @@ void loop(void)
   native_run_tutorial();
 #endif
   lv_task_handler();
+  power_saving_poll();
 #if GADGET_OS_NATIVE_APP_LOADER || GADGET_OS_APP_STORE_SIMULATOR
   native_app::poll();
   if (!native_app::busy()) native_restore_update_overlays();

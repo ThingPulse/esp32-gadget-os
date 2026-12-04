@@ -3,7 +3,9 @@
 
 namespace ota {
 inline const char *target_name() {
-#if defined(COLOR_KIT_PRO) && COLOR_KIT_PRO
+#if defined(COLOR_KIT_PRO_V3) && COLOR_KIT_PRO_V3
+    return "esp32-color-kit-pro-v3";
+#elif defined(COLOR_KIT_PRO) && COLOR_KIT_PRO
     return "esp32-color-kit-pro";
 #else
     return "esp32-color-kit";

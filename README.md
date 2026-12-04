@@ -15,6 +15,7 @@ For device setup and everyday operation, see the [User Guide](USER_GUIDE.md).
 | `native` | Desktop SDL simulator | Host computer |
 | `esp32-color-kit` | ThingPulse Color Kit Grande | ESP32 |
 | `esp32-color-kit-pro` | ThingPulse Color Kit Pro | ESP32-S3 |
+| `esp32-color-kit-pro-v3` | ThingPulse Color Kit Pro v3 | ESP32-S3 N16R8 |
 
 The regular ESP32 profiles include the app store and signed native app loader.
 See [build/upload instructions](experiments/native-app/README.md). The former
@@ -158,6 +159,45 @@ pio run -e esp32-color-kit
 ```
 
 ## Color Kit Pro
+
+For the v3 PCB (schematics supplied November 30, 2026), use:
+
+```sh
+pio run -e esp32-color-kit-pro-v3
+pio run -e esp32-color-kit-pro-v3 -t upload
+```
+
+V3 uses **16 MiB Quad SPI flash and 8 MiB octal PSRAM** (`qio_opi`).
+It retains the Pro display data pins, touch interrupt GPIO6, I2C SDA/SCL
+GPIO40/41, backlight GPIO39, display reset GPIO38, RD GPIO48 and buzzer GPIO45.
+Display WR/RS/CS move to **GPIO4/43/44**; GPIO35–37 are reserved for PSRAM.
+GPIO5 is display TE (defined as `PIN_TFT_TE`, not used as panel busy or a
+fuel-gauge interrupt). The old GPIO4 button and GPIO5 gauge-interrupt aliases
+are disabled. TE synchronization is not enabled by this target.
+
+The drawn GPIO1 switch circuit has a 10k pull-up and switches to ground, so
+v3 uses **active-low** input and deep-sleep wake. This follows the circuit,
+not the conflicting active-high annotation on the sheet; verify on hardware.
+The switch's other contact connects directly to the BQ25619 QON input.
+The MAX17048 and BQ25619 share the touch I2C bus; this target retains the
+fuel-gauge driver and polls charger status at I2C address 0x6A. The launcher
+shows a green battery with a lightning bolt while charging, and a blue battery
+with a USB symbol when USB power is available but the battery is not charging.
+Battery & power shows charging completion and QON configuration separately.
+This detects usable VBUS, not a passive USB cable or an enumerated USB host.
+
+After I2C initialization, v3 verifies the charger identity and sets REG07
+BATFET_RST_EN and BATFET_RST_WVBUS, with readback verification. Charging
+current/voltage settings are preserved. Hold the **QON switch direction for
+up to 12 seconds** to power-cycle SYS, including with USB attached. A short
+press does not reset. QON is wired directly to the PMIC; it is separate from
+the GPIO1 sleep/wake contact. If reset still fails, check that QON pin 12 goes
+low throughout the hold and that SYS/3V3 drops during reset. Boot logs and the
+power page report whether QON reset was enabled. Hardware verification remains
+required.
+
+V3 selects only the `esp32-color-kit-pro-v3` OTA manifest entry, never a legacy
+Pro image. Until releases publish that entry, install v3 firmware over USB.
 
 The Pro uses an ESP32-S3 N16R2 with **16 MiB flash and 2 MiB Quad SPI PSRAM**.
 `partitions_16mb_ota.csv` allocates two 6 MiB firmware slots and a 3.875 MiB
@@ -429,6 +469,9 @@ The installation ID is stored once in ESP32 NVS, namespace `gadget-devices`, key
 Run the deterministic scheduling/UUID tests with `python3 scripts/test-device-management.py`. Hardware network and TLS outage behavior should also be checked on a device before release.
 
 ### Pro IPv6/SLAAC diagnostic
+
+The normal Gadget OS firmware uses its original IPv4 connection behaviour.
+IPv6 experiments are isolated to the standalone targets below.
 
 Two standalone diagnostic targets use the same Arduino/ESP-IDF stack as Gadget OS:
 

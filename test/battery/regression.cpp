@@ -5,6 +5,9 @@
 int main()
 {
     using namespace battery;
+    assert(std::fabs(charge_rate(100) - 20.8f) < .001f);
+    assert(std::fabs(charge_rate(0xff9c) + 20.8f) < .001f);
+    assert(charge_rate(0) == 0);
     assert(!from_divider(0).valid);
     assert(!from_divider(3300).valid);
     assert(!from_divider(std::numeric_limits<float>::quiet_NaN()).valid);
