@@ -158,6 +158,37 @@ int main(int argc,char**argv){assert(argc==2);setenv("GADGET_OS_SETUP_EPHEMERAL_
  for(unsigned i=0;i<25;++i){ticks+=15000;track_sample({"only-one"},i*.0001);}
  assert(planes::trail_count==20&&planes::absval(planes::trail[0].lat-(47.38+5*.0001))<1e-5);
  close_app();
+ { // Motion: irregular updates, continuity, stale fixes, wrap and opt-out.
+ launch("planes-motion",planes::planes_entry,planes::tick);assert(planes::animate);
+ auto motion_sample=[](double epoch,double lat,double heading,double age=0){
+  JsonDocument d;d["now"]=epoch*1000;auto a=d["ac"].to<JsonArray>();auto p=a.add<JsonObject>();
+  p["hex"]="motion";p["lat"]=lat;p["lon"]=8.55;p["gs"]=194.3844;p["track"]=heading;p["seen_pos"]=age;
+  std::string raw;serializeJson(d,raw);assert(planes::decode(raw.c_str(),raw.size()));};
+ ticks=100000;motion_sample(1800000000,47.38,359);double heading;
+ auto first=planes::display_point(0,ticks,&heading);ticks+=18500;
+ auto before=planes::display_point(0,ticks,&heading);assert(before.lat>first.lat+.015);
+ motion_sample(1800000018.5,47.395,1);
+ auto after=planes::display_point(0,ticks,&heading);
+ assert(std::abs(after.lat-before.lat)<1e-9&&std::abs(after.lon-before.lon)<1e-9);
+ ticks+=2000;planes::display_point(0,ticks,&heading);assert(std::abs(heading)<1e-6); // 359 -> 1 via north
+ ticks+=2000;auto corrected=planes::display_point(0,ticks,&heading);assert(corrected.lat>47.398&&corrected.lat<47.399);
+ auto at=planes::motions[0].at;motion_sample(1800000018.5,47.395,1);assert(planes::motions[0].at==at);
+ motion_sample(1800000010,47.394,1);assert(planes::motions[0].at==at); // out-of-order
+ ticks=at+45000;auto stopped=planes::display_point(0,ticks,&heading);ticks+=30000;
+ auto still=planes::display_point(0,ticks,&heading);assert(stopped.lat==still.lat&&stopped.lon==still.lon);
+ planes::animate=0;auto raw=planes::display_point(0,ticks,&heading);assert(raw.lat==planes::planes[0].lat);
+ planes::animate=1;planes::reset_area();ticks=UINT32_MAX-5000;motion_sample(1800000100,47.38,90);
+ auto wrap_start=planes::display_point(0,ticks,&heading);ticks+=10000;
+ auto wrap_end=planes::display_point(0,ticks,&heading);assert(wrap_end.lon>wrap_start.lon+.01);
+ planes::reset_area();motion_sample(1800000200,47.38,90,60);ticks+=10000;
+ assert(std::abs(planes::display_point(0,ticks,&heading).lon-8.55)<1e-6); // stale on arrival
+ planes::reset_area();motion_sample(1800000300,47.38,-1);ticks+=10000;
+ assert(planes::display_point(0,ticks,&heading).lat==planes::planes[0].lat); // unknown heading
+ planes::view=0;planes::render();capture(argv[1],"planes-motion");
+ planes::settings(nullptr);planes::choice((void*)7);assert(planes::changed());planes::save(nullptr);assert(!planes::animate);
+ close_app();launch("planes-motion",planes::planes_entry,planes::tick);assert(!planes::animate);
+ planes::settings(nullptr);planes::render();capture(argv[1],"planes-motion-settings");close_app();
+ }
  // Scope and persistence: same view reloads landmarks, changing center invalidates them.
  launch("planes-audit",planes::planes_entry,planes::tick); // default range differs from the 5 km snapshot
  assert(planes::airports.count==0);close_app();

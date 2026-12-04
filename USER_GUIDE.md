@@ -122,6 +122,17 @@ Open **Calculator** from the home screen. Tap the numeric and operation keys as 
 
 Open **Planes** from the home screen. Under **Settings → Planes**, units and **Hide planes on ground** save immediately. Use **Edit location** to enter coordinates and range, then tap **Save**. The north-up radar shows airborne aircraft; use the range control to choose 5, 10, 25 or 50 km (shown in nautical miles with imperial units).
 
+In the installable Planes app, **Setup → Animate aircraft (estimated) → On/Off**
+controls smooth movement (on by default). Tap **Save** to keep the preference.
+With animation off, markers show the latest reported positions without prediction.
+Animation uses reported ground speed and track, blending small position and heading
+corrections over four seconds. Prediction stops 45 seconds after the observation
+(or receipt when observation timing is unavailable). Repeated/older fixes do not
+extend it. Missing speed/track leaves a stationary marker; large corrections reset
+to the new fix. Trails and aircraft details retain reported data. This is an
+estimated visual position, not live tracking or a navigation aid.
+
+
 Tap an aircraft or use the footer arrows to select it. The mint ring marks the selected aircraft, whose recent trail is shown on the radar. Tap the featured card for aircraft, route, registration, altitude, speed and direction details when available.
 
 Aircraft symbols and trail segments use altitude colors:

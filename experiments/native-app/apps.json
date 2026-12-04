@@ -34,8 +34,8 @@
     {
       "source": "planes",
       "id": "planes",
-      "version": "0.3.1",
-      "description": "Nearby aircraft radar with tracking trails, route details and shared or custom location."
+      "version": "0.4.0",
+      "description": "Nearby aircraft radar with optional smooth motion, tracking trails, route details and shared or custom location."
     },
     {
       "source": "home_assistant",
