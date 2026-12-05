@@ -5,6 +5,7 @@
 #include "hal/BatteryReading.h"
 #include "hal/PowerSaving.h"
 #include "hal/ChargerStatus.h"
+#include "hal/UsbReconnect.h"
 #include <cstdio>
 #include <string>
 
@@ -38,6 +39,18 @@ void refresh(Context *ctx)
         status += i18n::tr("Current, capacity, temperature and remaining runtime are not measured.");
         lv_label_set_text(ctx->power, status.c_str());
     } else lv_label_set_text(ctx->power, i18n::tr("USB power and charging status are unavailable. Current, capacity, temperature and remaining runtime are not measured."));
+#if defined(ARDUINO) && defined(COLOR_KIT_PRO_V3)
+    char charger_raw[256];
+    const auto usb=usb_reconnect_diagnostics();
+    std::snprintf(charger_raw,sizeof(charger_raw),
+                  "\nCharger: reads=%X ID=%02X R08=%02X R0A=%02X R07=%02X\nConfig: reads=%X R00=%02X R01=%02X\nUSB gate: off=%u detach=%lu attach=%lu host=%u PHY=%08lX",
+                  power.read_mask,power.identity,power.status,power.input,power.control,
+                  power.config_read_mask,power.input_control,power.charge_control,
+                  usb.held_off,(unsigned long)usb.detached,(unsigned long)usb.completed,usb.host_active,(unsigned long)usb.phy_config);
+    std::string power_text=lv_label_get_text(ctx->power);
+    power_text+=charger_raw;
+    lv_label_set_text(ctx->power,power_text.c_str());
+#endif
     auto d = battery::read_details();
     char value[256];
     const char *source = d.gauge ? "MAX17048 fuel gauge" : "Voltage divider (estimated level)";
@@ -132,9 +145,9 @@ void open_power_settings(lv_obj_t *parent)
     auto *arrow = lv_label_create(back); lv_label_set_text(arrow, LV_SYMBOL_LEFT); lv_obj_center(arrow);
     lv_obj_add_event_cb(back, [](lv_event_t *e) {
         auto *c = static_cast<Context *>(lv_event_get_user_data(e));
-        UiSessionState::set_route("settings_system"); ui_load_screen(c->parent, true);
+        UiSessionState::set_route("settings"); ui_load_screen(c->parent, true);
     }, LV_EVENT_CLICKED, c);
-    auto *title = lv_label_create(c->screen); lv_label_set_text(title, i18n::tr("Battery & power"));
+    auto *title = lv_label_create(c->screen); lv_label_set_text(title, i18n::tr("Power Management"));
     lv_obj_set_style_text_color(title, lv_color_white(), 0); lv_obj_align(title, LV_ALIGN_TOP_MID, 12, 12);
     auto *content = lv_obj_create(c->screen); lv_obj_set_pos(content, 0, 44);
     lv_obj_set_size(content, lv_pct(100), lv_display_get_vertical_resolution(nullptr) - 44);
@@ -170,5 +183,6 @@ void open_power_settings(lv_obj_t *parent)
         auto *c = static_cast<Context *>(lv_event_get_user_data(e));
         lv_timer_delete(c->timer); delete c;
     }, LV_EVENT_DELETE, c);
+    UiSessionState::set_route("settings_power");
     ui_load_screen(c->screen, false);
 }

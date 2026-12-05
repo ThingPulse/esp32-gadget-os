@@ -33,10 +33,31 @@ void charger::begin() {
 
 charger::Status charger::read() {
 #if defined(ARDUINO) && defined(COLOR_KIT_PRO_V3)
-    uint8_t identity, status, input, control;
-    if (!reg(0x0b, identity) || !compatible(identity) || !reg(0x08, status) ||
-        !reg(0x0a, input) || !reg(0x07, control)) return {};
-    return decode(status, input, control);
+    Status result;
+    if (reg(0x0b, result.identity)) result.read_mask |= 1;
+    if (reg(0x08, result.status)) result.read_mask |= 2;
+    if (reg(0x0a, result.input)) result.read_mask |= 4;
+    if (reg(0x07, result.control)) result.read_mask |= 8;
+    if (reg(0x00, result.input_control)) result.config_read_mask |= 1;
+    if (reg(0x01, result.charge_control)) result.config_read_mask |= 2;
+    if (result.read_mask == 15 && compatible(result.identity)) {
+        const auto decoded = decode(result.status,result.input,result.control);
+        result.valid=decoded.valid; result.usb_power=decoded.usb_power;
+        result.charging=decoded.charging; result.complete=decoded.complete;
+        result.qon_reset_enabled=decoded.qon_reset_enabled;
+    }
+    // Log transitions only, including read failures. Do not write charger
+    // registers in response to a cable change without knowing the cause.
+    static uint32_t previous = UINT32_MAX;
+    const uint32_t signature = result.read_mask | (uint32_t(result.status)<<8) |
+                               (uint32_t(result.input)<<16) | (uint32_t(result.control)<<24);
+    if (signature != previous) {
+        previous=signature;
+        Serial.printf("[Charger] reads=%X id=%02X reg08=%02X reg0A=%02X reg07=%02X valid=%u usb=%u charging=%u\n",
+          result.read_mask,result.identity,result.status,result.input,result.control,
+          result.valid,result.usb_power,result.charging);
+    }
+    return result;
 #else
     return {};
 #endif

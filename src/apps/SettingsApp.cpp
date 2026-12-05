@@ -305,12 +305,6 @@ static void open_system_screen(lv_event_t *e)
   lv_obj_set_layout(content, LV_LAYOUT_FLEX);
   lv_obj_set_flex_flow(content, LV_FLEX_FLOW_COLUMN);
 
-  auto *power = lv_button_create(content); lv_obj_set_size(power, lv_pct(100), 48);
-  auto *power_label = lv_label_create(power); lv_label_set_text(power_label, i18n::tr("Battery & power")); lv_obj_center(power_label);
-  lv_obj_add_event_cb(power, [](lv_event_t *e) {
-    open_power_settings(static_cast<lv_obj_t *>(lv_event_get_user_data(e)));
-  }, LV_EVENT_CLICKED, scr);
-
   add_system_info_row(content, i18n::tr("Gadget OS version"), GADGET_OS_VERSION);
   add_system_info_row(content, i18n::tr("Build"), __DATE__ " " __TIME__);
 
@@ -2185,6 +2179,31 @@ static lv_obj_t *create_settings_screen(lv_obj_t *home_scr, bool apps_only)
   lv_obj_set_style_text_color(system_chevron, lv_color_hex(0x888888), 0);
   lv_obj_align(system_chevron, LV_ALIGN_RIGHT_MID, 0, 0);
 
+  /* Power Management row */
+  lv_obj_t *power_row = lv_obj_create(list);
+  lv_obj_set_size(power_row, lv_pct(100), 52);
+  lv_obj_clear_flag(power_row, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_style_bg_color(power_row, lv_color_hex(0x2a2d42), 0);
+  lv_obj_set_style_bg_opa(power_row, LV_OPA_COVER, 0);
+  lv_obj_set_style_border_width(power_row, 0, 0);
+  lv_obj_set_style_radius(power_row, 10, 0);
+  lv_obj_set_style_pad_hor(power_row, 16, 0);
+  lv_obj_set_style_pad_ver(power_row, 0, 0);
+  lv_obj_add_flag(power_row, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(power_row, [](lv_event_t *e) {
+    open_power_settings(static_cast<lv_obj_t *>(lv_event_get_user_data(e)));
+  }, LV_EVENT_CLICKED, scr);
+
+  lv_obj_t *power_label = lv_label_create(power_row);
+  lv_label_set_text_fmt(power_label, LV_SYMBOL_BATTERY_FULL "  %s", i18n::tr("Power Management"));
+  lv_obj_set_style_text_color(power_label, lv_color_white(), 0);
+  lv_obj_align(power_label, LV_ALIGN_LEFT_MID, 0, 0);
+
+  lv_obj_t *power_chevron = lv_label_create(power_row);
+  lv_label_set_text(power_chevron, LV_SYMBOL_RIGHT);
+  lv_obj_set_style_text_color(power_chevron, lv_color_hex(0x888888), 0);
+  lv_obj_align(power_chevron, LV_ALIGN_RIGHT_MID, 0, 0);
+
   /* WiFi row */
   lv_obj_t *row = lv_obj_create(list);
   lv_obj_set_size(row, lv_pct(100), 52);
@@ -2352,6 +2371,8 @@ void settings_launch_with_route(const char *route)
 #endif
   if (std::strcmp(route, "settings_system") == 0) {
     open_system_screen(nullptr);
+  } else if (std::strcmp(route, "settings_power") == 0) {
+    open_power_settings(settings_scr);
   } else if (std::strcmp(route, "settings_wifi") == 0) {
     open_wifi_screen(nullptr);
   } else if (std::strcmp(route, "settings_time") == 0) {

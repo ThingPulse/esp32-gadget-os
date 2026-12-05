@@ -361,6 +361,7 @@ static const Message messages[] = {
  {"Player %d  -  roll %d of 3", "Spieler %d – Wurf %d von 3"},
  {"Player %d  -  rolling...", "Spieler %d – würfelt ..."},
  {"Player %d wins with %d points!", "Spieler %d gewinnt mit %d Punkten!"},
+ {"Power Management", "Energieverwaltung"},
  {"Power saving", "Energiesparen"},
  {"Predicted times; clear skies needed", "Vorhersage bei klarem Himmel"},
  {"Prev close: ", "Vortag: "},

@@ -173,7 +173,11 @@ GPIO40/41, backlight GPIO39, display reset GPIO38, RD GPIO48 and buzzer GPIO45.
 Display WR/RS/CS move to **GPIO4/43/44**; GPIO35–37 are reserved for PSRAM.
 GPIO5 is display TE (defined as `PIN_TFT_TE`, not used as panel busy or a
 fuel-gauge interrupt). The old GPIO4 button and GPIO5 gauge-interrupt aliases
-are disabled. TE synchronization is not enabled by this target.
+are disabled. The regular v3 target enables TE synchronization and stages each
+LVGL refresh in a 300 KiB PSRAM image before sending the changed region through
+the existing DMA buffer. Allocation failure falls back to strip rendering; a
+missing TE signal disables waiting. `esp32-color-kit-pro-v3-te` is a compatibility
+alias. See [the TE tests and rendering details](docs/pro-v3-te-benchmark.md).
 
 The drawn GPIO1 switch circuit has a 10k pull-up and switches to ground, so
 v3 uses **active-low** input and deep-sleep wake. This follows the circuit,
@@ -183,7 +187,7 @@ The MAX17048 and BQ25619 share the touch I2C bus; this target retains the
 fuel-gauge driver and polls charger status at I2C address 0x6A. The launcher
 shows a green battery with a lightning bolt while charging, and a blue battery
 with a USB symbol when USB power is available but the battery is not charging.
-Battery & power shows charging completion and QON configuration separately.
+Power Management shows charging completion and QON configuration separately.
 This detects usable VBUS, not a passive USB cable or an enumerated USB host.
 
 After I2C initialization, v3 verifies the charger identity and sets REG07

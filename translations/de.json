@@ -599,5 +599,6 @@
   "Battery not charging": "Akku wird nicht geladen",
   "QON reset with USB enabled: hold up to 12 seconds.": "QON-Reset mit USB aktiviert: bis zu 12 Sekunden halten.",
   "QON reset with USB is not enabled.": "QON-Reset mit USB ist nicht aktiviert.",
-  "Current, capacity, temperature and remaining runtime are not measured.": "Strom, Kapazität, Temperatur und Restlaufzeit werden nicht gemessen."
+  "Current, capacity, temperature and remaining runtime are not measured.": "Strom, Kapazität, Temperatur und Restlaufzeit werden nicht gemessen.",
+  "Power Management": "Energieverwaltung"
 }

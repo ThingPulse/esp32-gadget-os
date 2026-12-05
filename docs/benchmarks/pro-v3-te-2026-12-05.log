@@ -1,0 +1,17 @@
+TE_META,320x480,clock_hz=40000000,strip_rows=32,network=off,keys=0:unsynced/1:TE
+TE_MODE,requested=0,signal_usable=1
+TE_MODE,requested=0,signal_usable=1
+TE_RESULT,requested=0,active=1,frames=120,mean_us=35152,p50_us=35138,p95_us=35785,max_us=35900,transfer_us=6954,wait_us=0,timeouts=0,edges=259,period_us=17234,internal_free=315000,internal_largest=258036,psram_free=8384376
+TE_RESULT,requested=0,active=1,frames=120,mean_us=35375,p50_us=35453,p95_us=35794,max_us=35806,transfer_us=6953,wait_us=0,timeouts=0,edges=512,period_us=17229,internal_free=315000,internal_largest=258036,psram_free=8384376
+TE_RESULT,requested=0,active=1,frames=120,mean_us=34972,p50_us=34940,p95_us=35472,max_us=35546,transfer_us=6954,wait_us=0,timeouts=0,edges=763,period_us=17228,internal_free=315000,internal_largest=258036,psram_free=8384376
+TE_RESULT,requested=0,active=1,frames=120,mean_us=35484,p50_us=35497,p95_us=35794,max_us=35806,transfer_us=6953,wait_us=0,timeouts=0,edges=1018,period_us=17220,internal_free=315000,internal_largest=258036,psram_free=8384376
+TE_MODE,requested=1,signal_usable=1
+TE_RESULT,requested=1,active=1,frames=120,mean_us=50627,p50_us=50669,p95_us=51117,max_us=51176,transfer_us=6951,wait_us=15696,timeouts=0,edges=1377,period_us=17231,internal_free=315000,internal_largest=258036,psram_free=8384376
+TE_RESULT,requested=1,active=1,frames=120,mean_us=50669,p50_us=50689,p95_us=51132,max_us=51203,transfer_us=6951,wait_us=15221,timeouts=0,edges=1737,period_us=17221,internal_free=315000,internal_largest=258036,psram_free=8384376
+TE_RESULT,requested=1,active=1,frames=120,mean_us=50692,p50_us=50687,p95_us=51130,max_us=51691,transfer_us=6951,wait_us=15656,timeouts=0,edges=2097,period_us=17210,internal_free=315000,internal_largest=258036,psram_free=8384376
+TE_RESULT,requested=1,active=1,frames=120,mean_us=50657,p50_us=50685,p95_us=51113,max_us=51181,transfer_us=6952,wait_us=15385,timeouts=0,edges=2457,period_us=17218,internal_free=315000,internal_largest=258036,psram_free=8384376
+TE_MODE,requested=0,signal_usable=1
+TE_RESULT,requested=0,active=1,frames=120,mean_us=35276,p50_us=35305,p95_us=35790,max_us=35806,transfer_us=6954,wait_us=0,timeouts=0,edges=2714,period_us=17221,internal_free=315000,internal_largest=258036,psram_free=8384376
+TE_RESULT,requested=0,active=1,frames=120,mean_us=35038,p50_us=34976,p95_us=35625,max_us=35695,transfer_us=6953,wait_us=0,timeouts=0,edges=2965,period_us=17224,internal_free=315000,internal_largest=258036,psram_free=8384376
+TE_RESULT,requested=0,active=1,frames=120,mean_us=35452,p50_us=35494,p95_us=35797,max_us=35810,transfer_us=6954,wait_us=0,timeouts=0,edges=3220,period_us=17220,internal_free=315000,internal_largest=258036,psram_free=8384376
+TE_RESULT,requested=0,active=1,frames=120,mean_us=34933,p50_us=34940,p95_us=35300,max_us=35367,transfer_us=6954,wait_us=0,timeouts=0,edges=3471,period_us=17223,internal_free=315000,internal_largest=258036,psram_free=8384376

@@ -1,6 +1,7 @@
 #include "ui/LauncherOrder.h"
 #include "hal/PowerSaving.h"
 #include "hal/ChargerStatus.h"
+#include "hal/UsbReconnect.h"
 #include "experimental/NativeApp.h"
 #include "experimental/NativeStore.h"
 #include "experimental/NativeAppStore.h"
@@ -96,6 +97,12 @@ static LGFX lcd(320, 480, 2);
 #if defined(COLOR_KIT_PRO)
 #include <ColorKitPro.h>
 #include "hal/ProDisplayTransfer.h"
+#if defined(GADGET_OS_PRO_DISPLAY_TE) && GADGET_OS_PRO_DISPLAY_TE
+#include "hal/ProDisplayTe.h"
+#include "hal/ProDisplayFrame.h"
+static ProDisplayFrame pro_display_frame;
+static ProDisplayTe pro_display_te;
+#endif
 #include "hal/PowerSwitch.h"
 #include <driver/rtc_io.h>
 #include <esp_sleep.h>
@@ -951,6 +958,9 @@ void apply_display_preferences(void)
   if (brightness_percent > 100) brightness_percent = 100;
 
   lcd.setRotation(rotation);
+#if defined(ARDUINO) && defined(COLOR_KIT_PRO_V3) && defined(GADGET_OS_PRO_DISPLAY_TE) && GADGET_OS_PRO_DISPLAY_TE
+  pro_display_frame.rotate(lcd.width(),lcd.height());
+#endif
 
   if (disp) {
     lv_display_set_resolution(disp, lcd.width(), lcd.height());
@@ -1437,7 +1447,35 @@ static void lvgl_flush(lv_display_t *d, const lv_area_t *area, uint8_t *px_map)
     flush_perf.frame_pixels += (uint32_t)px_count;
   }
 #if defined(COLOR_KIT_PRO) && defined(ARDUINO)
+#if defined(GADGET_OS_PRO_DISPLAY_TE) && GADGET_OS_PRO_DISPLAY_TE
+  if (pro_display_frame.enabled()) {
+    pro_display_frame.stage({area->x1,area->y1,area->x2,area->y2},
+                            reinterpret_cast<const uint16_t *>(px_map));
+    if (last_flush) {
+      auto dirty = pro_display_frame.area();
+      const int width = dirty.x2-dirty.x1+1;
+      const int rows = static_cast<int>(draw_buf_size/(size_t(width)*2));
+      for (int y=dirty.y1; y<=dirty.y2; y+=rows) {
+        const int bottom = std::min(dirty.y2,y+rows-1);
+        pro_display_frame.copy({dirty.x1,y,dirty.x2,bottom},
+                               reinterpret_cast<uint16_t *>(draw_buf));
+        // Complete LVGL rendering before TE. Only copies and transfers follow.
+        if (y==dirty.y1) pro_display_te.wait();
+        const lv_area_t band{dirty.x1,y,dirty.x2,bottom};
+        pro_display_write(lcd,band,draw_buf,pro_bulk_dma);
+      }
+      pro_display_frame.finish();
+    }
+  } else {
+    // Allocation fallback: wait only on the first strip of each refresh.
+    static bool first_strip = true;
+    if (first_strip) pro_display_te.wait();
+    first_strip = last_flush;
+    pro_display_write(lcd,*area,px_map,pro_bulk_dma);
+  }
+#else
   pro_display_write(lcd, *area, px_map, pro_bulk_dma);
+#endif
 #else
   lcd.startWrite();
   lcd.setAddrWindow(area->x1, area->y1, w, h);
@@ -1494,6 +1532,9 @@ void setup(void)
 #endif
   // Bring up the display before filesystem access and service initialization.
   lcd.init();
+#if defined(ARDUINO) && defined(COLOR_KIT_PRO_V3) && defined(GADGET_OS_PRO_DISPLAY_TE) && GADGET_OS_PRO_DISPLAY_TE
+  pro_display_te.begin(lcd, PIN_TFT_TE);
+#endif
   charger::begin();
   lv_init();
 
@@ -1567,6 +1608,15 @@ void setup(void)
            (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
 #endif
 
+#if defined(ARDUINO) && defined(COLOR_KIT_PRO_V3) && defined(GADGET_OS_PRO_DISPLAY_TE) && GADGET_OS_PRO_DISPLAY_TE
+  const size_t frame_bytes = size_t(lcd.width()) * lcd.height() * 2;
+  auto *frame_pixels = static_cast<uint16_t *>(heap_caps_malloc(
+      frame_bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+  pro_display_frame.begin(frame_pixels,lcd.width(),lcd.height());
+  UI_TRACE("Boot", "TE refresh staging=%s bytes=%u", frame_pixels ? "psram" : "strip-fallback",
+           frame_pixels ? unsigned(frame_bytes) : 0U);
+#endif
+
   lv_display_set_buffers(disp, draw_buf, nullptr, draw_buf_size,
                          LV_DISPLAY_RENDER_MODE_PARTIAL);
 
@@ -1637,6 +1687,7 @@ void setup(void)
 void loop(void)
 {
 #if defined(COLOR_KIT_PRO) && defined(ARDUINO) && defined(ESP_PLATFORM)
+  usb_reconnect_poll();
   pro_power_poll();
 #endif
   // Restore persisted route on first loop iteration after home screen is created

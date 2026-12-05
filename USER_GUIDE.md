@@ -555,7 +555,7 @@ for the transport contract and compatibility details.
 
 ### Battery and power saving
 
-Open **Settings → System → Battery & power** for live battery readings (updated
+Open **Settings → Power Management** for live battery readings (updated
 about every five seconds). Grande shows battery voltage, divider output voltage,
 and an approximate charge level. Pro adds the MAX17048's estimated level-change
 rate, hibernation state, alert settings, recorded alerts, and gauge version/ID.
