@@ -1565,9 +1565,10 @@ void setup(void)
     }
   }
 #elif defined(ARDUINO) && defined(ESP_PLATFORM) && defined(GADGET_OS_PRO_DISPLAY_DMA) && GADGET_OS_PRO_DISPLAY_DMA
-  // Hardware A/B measurements favour 64 rows for full-screen redraws.
-  // Try 32 if fragmentation prevents the larger internal allocation.
-  for (size_t rows : {64U, 32U}) {
+  // Keep internal RAM available for native-app executable allocations. A 64-row
+  // buffer costs 40 KiB at 320px width and left the Planes app without a large
+  // enough contiguous executable block. TE staging remains in PSRAM.
+  for (size_t rows : {32U, 16U}) {
     draw_buf_rows = rows;
     draw_buf_size = static_cast<size_t>(lcd.width()) * draw_buf_rows * 2U;
     draw_buf = static_cast<uint8_t *>(heap_caps_malloc(

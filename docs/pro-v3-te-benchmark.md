@@ -184,3 +184,25 @@ reported TE enabled with a 17.218 ms pulse period, 307,200 bytes of PSRAM stagin
 and the existing 40,960-byte internal DMA draw buffer. Startup completed at the
 home launcher. Staging host tests (including AddressSanitizer/UBSan) and the TE
 timeout regression passed. Full-app frame rate has not been measured.
+
+## Native-app memory headroom (2026-12-05)
+
+The user reported Planes failing to allocate its 27,624-byte ELF text section
+(ret=-12). Live tracing after closing the error screen showed 58,480 bytes free
+executable memory but a largest block of only 26,612 bytes. Total free memory
+alone therefore did not guarantee that this app could load.
+
+The normal Pro bulk-DMA path now tries 32 rows, then 16, instead of 64 then 32.
+At 320 pixels wide this saves 20,480 bytes of internal RAM on the preferred path.
+The TE wait and PSRAM frame staging remain unchanged; smaller DMA bands may add
+transfer overhead. Loader allocation failures now always report executable and
+internal heap totals/largest blocks, even when native tracing is disabled.
+
+Frame-staging and TE host regressions pass; the regular v3 firmware builds.
+Hardware validation: after stopping the competing PlatformIO serial monitor,
+upload succeeded. Two Planes launches both loaded the 27,624-byte text section
+and created the app UI; HTTP requests returned 200. The largest executable
+block was 49,140 bytes before the first launch and returned to 49,140 after
+closing the app, allowing the second launch. Display smoothness remains a
+visual check for the user; these short runs do not establish long-term memory
+stability.

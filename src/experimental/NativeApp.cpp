@@ -27,6 +27,7 @@
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
+#include <cerrno>
 #include <memory>
 
 namespace native_app {
@@ -232,7 +233,17 @@ void open_now()
     sample("relocated-with-file-buffer");
     // Release the file buffer before measuring the steady executable allocation.
     image.reset();
-    if (result) { show_error("ELF relocation/allocation failed; see serial log"); return; }
+    if (result) {
+        Serial.printf("[NATIVE] load failed app=%s result=%d exec_free=%u exec_largest=%u internal_free=%u internal_largest=%u\n",
+            selected_id.c_str(),result,
+            (unsigned)heap_caps_get_free_size(MALLOC_CAP_EXEC),
+            (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_EXEC),
+            (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT),
+            (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT));
+        show_error(result == -ENOMEM ? "Not enough contiguous executable memory to open this app. Try restarting the device."
+                                : "ELF relocation failed; see serial log");
+        return;
+    }
     NATIVE_TRACE("[NATIVE] text_bytes=%u data_allocation=%u text_ptr=%p data_ptr=%p\n",
         (unsigned)session.elf.sec[ELF_SEC_TEXT].size,
         (unsigned)(session.elf.pdata?heap_caps_get_allocated_size(session.elf.pdata):0),session.elf.ptext,session.elf.pdata);
